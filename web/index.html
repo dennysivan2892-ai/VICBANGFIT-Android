@@ -7417,6 +7417,18 @@ function routineNextBlockExtras(source,library,swaps){
  }
  return result;
 }
+function routineNextBlockOrderedEntries(exercises,extra,library,swaps){
+ const byId=new Map(library.map(x=>[String(x.id),x]));
+ const entries=[...(exercises||[])]
+  .sort((a,b)=>(Number(a.exercise_order)||0)-(Number(b.exercise_order)||0))
+  .map(ex=>({source:ex,extra:null,meta:byId.get(String(swaps.get(ex.id)?.id||ex.exercise_id))||null}));
+ if(!extra)return entries;
+ const extraMuscle=smartNorm(extra.muscle_group);
+ let insertAt=-1;
+ for(let i=0;i<entries.length;i++)if(smartNorm(entries[i].meta?.muscle_group)===extraMuscle)insertAt=i+1;
+ entries.splice(insertAt<0?entries.length:insertAt,0,{source:null,extra,meta:extra});
+ return entries;
+}
 async function routineProgressionMap(source){
  const exerciseRows=(source.days||[]).flatMap(d=>(d.exercises||[]));
  const allSets=exerciseRows.flatMap(ex=>(ex.sets||[]));
@@ -7559,12 +7571,25 @@ async function createNextRoutineBlock(routineId,reconfigure=false){
      is_archived:false
     });
 
-    for(const ex of [...(day.exercises||[])].sort((a,b)=>(a.exercise_order||0)-(b.exercise_order||0))){
+    const extra=extras.get(day.id);
+    const orderedEntries=routineNextBlockOrderedEntries(day.exercises,extra,routineExerciseLibrary,swaps);
+    for(let orderIndex=0;orderIndex<orderedEntries.length;orderIndex++){
+     const entry=orderedEntries[orderIndex];
+     if(entry.extra){
+      const newExId=crypto.randomUUID();
+      copiedExercises.push({id:newExId,workout_day_id:newDay.id,exercise_id:entry.extra.id,
+       exercise_order:orderIndex+1,
+       rest_seconds:75,tempo:null,notes:'Accesorio propuesto para el siguiente bloque. Revisa técnica y carga antes de activarlo.',is_archived:false});
+      for(let setNumber=1;setNumber<=2;setNumber++)copiedSets.push({workout_exercise_id:newExId,set_number:setNumber,
+       target_reps_min:12,target_reps_max:15,target_rir:2,target_weight_kg:null,is_warmup:false,notes:null,is_archived:false});
+      continue;
+     }
+     const ex=entry.source;
      const newEx={id:crypto.randomUUID()};
      copiedExercises.push({id:newEx.id,
       workout_day_id:newDay.id,
       exercise_id:swaps.get(ex.id)?.id||ex.exercise_id,
-      exercise_order:ex.exercise_order,
+      exercise_order:orderIndex+1,
       rest_seconds:ex.rest_seconds||null,
       tempo:ex.tempo||null,
       notes:ex.notes||null,
@@ -7585,15 +7610,6 @@ async function createNextRoutineBlock(routineId,reconfigure=false){
       is_archived:false
      }));
      copiedSets.push(...rows);
-    }
-    const extra=extras.get(day.id);
-    if(extra){
-     const newExId=crypto.randomUUID();
-     copiedExercises.push({id:newExId,workout_day_id:newDay.id,exercise_id:extra.id,
-      exercise_order:Math.max(0,...(day.exercises||[]).map(x=>Number(x.exercise_order)||0))+1,
-      rest_seconds:75,tempo:null,notes:'Accesorio propuesto para el siguiente bloque. Revisa técnica y carga antes de activarlo.',is_archived:false});
-     for(let setNumber=1;setNumber<=2;setNumber++)copiedSets.push({workout_exercise_id:newExId,set_number:setNumber,
-      target_reps_min:12,target_reps_max:15,target_rir:2,target_weight_kg:null,is_warmup:false,notes:null,is_archived:false});
     }
    }
    // Persist the copied block in dependency order, in bounded batches.
