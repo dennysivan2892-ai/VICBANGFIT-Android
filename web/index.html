@@ -6967,6 +6967,37 @@ const VIC_ADVANCED_TECHNIQUES={
  rest_pause:'Rest-pause',myo_reps:'Myo-reps',cluster:'Cluster',isometric:'Isométrico',unilateral:'Unilateral',
  eccentric:'Excéntrico controlado',pause:'Repeticiones con pausa',partials:'Repeticiones parciales',tempo:'Tempo',failure:'Al fallo técnico'
 };
+const VIC_ADVANCED_TECHNIQUE_INSTRUCTIONS={
+ normal:'',
+ superset:'Realiza este ejercicio y el siguiente de forma consecutiva, sin descanso entre ambos. Descansa solo al terminar los dos ejercicios.',
+ triset:'Realiza este ejercicio y los dos siguientes de forma consecutiva, sin descanso entre ellos. Descansa solo al completar los tres ejercicios.',
+ giant:'Realiza este ejercicio y los tres siguientes de forma consecutiva, sin descanso entre ellos. Descansa solo al completar los cuatro ejercicios.',
+ dropset:'En la última serie llega cerca del fallo técnico. Reduce la carga un 20% y continúa sin descanso; repite 3 bajadas manteniendo una ejecución controlada.',
+ pyramid_up:'Aumenta la carga en cada serie y reduce progresivamente las repeticiones, manteniendo siempre una técnica limpia.',
+ pyramid_down:'Comienza con la serie más pesada. Reduce la carga en cada serie y aumenta progresivamente las repeticiones.',
+ pyramid_full:'Aumenta la carga y reduce las repeticiones hasta la serie central; después invierte el proceso reduciendo la carga y aumentando las repeticiones.',
+ rest_pause:'En la última serie llega al fallo técnico, descansa 15 segundos y vuelve a realizar repeticiones hasta el fallo técnico. Repite una vez más tras otros 15 segundos.',
+ myo_reps:'Haz una serie de activación cerca del fallo, descansa 15 segundos y realiza mini-series de 3–5 repeticiones con 15 segundos de descanso. Termina cuando no puedas mantener las repeticiones o la técnica.',
+ cluster:'Divide la serie en bloques cortos de 2–3 repeticiones, descansando 15–20 segundos entre bloques, hasta completar las repeticiones pautadas.',
+ isometric:'En la última repetición de cada serie mantén la posición de máxima tensión durante 10 segundos sin perder la postura.',
+ unilateral:'Completa todas las repeticiones con un lado y después con el otro. Empieza por el lado más débil y utiliza la misma carga y repeticiones en ambos.',
+ eccentric:'Realiza la fase de bajada de cada repetición en 4 segundos y sube de forma controlada, sin perder tensión ni postura.',
+ pause:'Haz una pausa de 2 segundos en el punto indicado de máxima dificultad, sin descansar sobre la articulación, y después completa la repetición.',
+ partials:'Después de completar las repeticiones con recorrido completo, añade 5 repeticiones parciales en la zona de mayor tensión.',
+ tempo:'Ejecuta cada repetición con tempo 3-1-1: 3 segundos de bajada, 1 segundo de pausa y 1 segundo de subida.',
+ failure:'En la última serie continúa hasta que no puedas completar otra repetición con una técnica correcta. Detente si necesitas balancearte o acortar el recorrido.'
+};
+function techniqueDefaultInstruction(technique='normal'){
+ return VIC_ADVANCED_TECHNIQUE_INSTRUCTIONS[technique]||'';
+}
+function applyRoutineTechniqueInstruction(row,{force=false}={}){
+ const select=row?.querySelector('.re-technique'),detail=row?.querySelector('.re-technique-detail');if(!select||!detail)return;
+ const previousAuto=detail.dataset.autoInstruction||'';
+ const next=techniqueDefaultInstruction(select.value);
+ if(force||!detail.value.trim()||detail.value===previousAuto){detail.value=next;detail.dataset.autoInstruction=next}
+ else detail.dataset.autoInstruction='';
+ detail.placeholder=next||'Configuración opcional de la técnica';
+}
 function techniqueOptions(selected='normal'){
  return Object.entries(VIC_ADVANCED_TECHNIQUES).map(([k,v])=>`<option value="${k}" ${k===selected?'selected':''}>${v}</option>`).join('');
 }
@@ -7306,6 +7337,11 @@ function addRoutineExercise(dayEl,exerciseData=null){
  const select=row.querySelector('.re-exercise');
  const refreshThumb=()=>{const ex=routineExerciseLibrary.find(e=>e.id===select.value)||{};const host=row.querySelector('.re-thumb');if(host)host.innerHTML=exerciseThumbHtml(ex)};
  select.addEventListener('change',refreshThumb);refreshThumb();
+ const techniqueSelect=row.querySelector('.re-technique'),techniqueDetail=row.querySelector('.re-technique-detail');
+ if(techniqueDetail&&prescription.detail===techniqueDefaultInstruction(prescription.technique))techniqueDetail.dataset.autoInstruction=prescription.detail;
+ techniqueSelect?.addEventListener('change',()=>applyRoutineTechniqueInstruction(row,{force:true}));
+ techniqueDetail?.addEventListener('input',()=>{if(techniqueDetail.value!==techniqueDetail.dataset.autoInstruction)techniqueDetail.dataset.autoInstruction=''});
+ applyRoutineTechniqueInstruction(row);
  refreshRoutineExerciseOrder(dayEl.querySelector('.routine-exercises'));
 }
 
