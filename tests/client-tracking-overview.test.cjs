@@ -10,6 +10,8 @@ test('trainer client profile exposes individual tracking overview',()=>{
  assert.match(html,/id="clientTrackWorkouts7"/);
  assert.match(html,/id="clientTrackWorkoutAdherence"/);
  assert.match(html,/id="clientTrackWorkoutAdherencePct"/);
+ assert.match(html,/id="summaryWorkoutAdherence"/);
+ assert.match(html,/id="clientWorkoutAdherence"/);
  assert.match(html,/id="clientTrackWorkouts30"/);
  assert.match(html,/id="clientTrackLastWorkout"/);
  assert.match(html,/id="clientTrackLastCheckin"/);
@@ -31,4 +33,20 @@ test('individual workout history remains available with sets, weight, reps and R
  assert.match(html,/reps_completed,weight_kg,rir_actual/);
  assert.match(html,/scrollClientWorkoutHistory/);
  assert.match(html,/openTrainerCheckins\(activeTrainerClientId\)/);
+});
+
+test('progress opened from a profile remains scoped to that client',()=>{
+ assert.match(html,/trainerProgressClientId=activeTrainerClientId/);
+ assert.match(html,/showPage\('progreso',\{trainerProgressScope:true\}\)/);
+ assert.match(html,/clients\.filter\(c=>c\.id===trainerProgressClientId\)/);
+ assert.match(html,/query=query\.eq\('client_id',trainerProgressClientId\)/);
+ assert.match(html,/Los datos de los demás clientes están ocultos/);
+});
+
+test('client list shows food and workout adherence side by side',()=>{
+ assert.match(html,/<th>COMIDA<\/th><th>ENTRENAMIENTO<\/th>/);
+ assert.match(html,/workoutAdherenceDone/);
+ assert.match(html,/workoutAdherenceTarget/);
+ assert.match(html,/workoutAdherencePct/);
+ assert.match(html,/weeklyDoneSets/);
 });

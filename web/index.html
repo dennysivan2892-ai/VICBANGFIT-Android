@@ -2589,7 +2589,7 @@ input:not([type="checkbox"]):not([type="radio"]):focus,select:focus,textarea:foc
       <button class="client-filter" type="button" data-client-gender="female" onclick="setClientGenderFilter('female')">Mujeres</button>
       <span class="muted tiny">Ordenados por comidas y entrenamientos recientes</span>
     </div>
-    <table class="table"><thead><tr><th>CLIENTE</th><th>OBJETIVO</th><th>PESO</th><th>ADHERENCIA</th><th>CHECK-IN</th><th></th></tr></thead><tbody id="clientTable"></tbody></table>
+    <table class="table"><thead><tr><th>CLIENTE</th><th>OBJETIVO</th><th>PESO</th><th>COMIDA</th><th>ENTRENAMIENTO</th><th>CHECK-IN</th><th></th></tr></thead><tbody id="clientTable"></tbody></table>
   </div>
 </section>
 
@@ -2608,6 +2608,7 @@ input:not([type="checkbox"]):not([type="radio"]):focus,select:focus,textarea:foc
       <div class="metric-grid">
         <div class="metric"><span class="muted tiny">Peso</span><b id="clientWeight">—</b></div>
         <div class="metric"><span class="muted tiny">Adherencia hoy</span><b id="clientAdherence">—</b></div>
+        <div class="metric"><span class="muted tiny">Entrenos esta semana</span><b id="clientWorkoutAdherence">—</b></div>
         <div class="metric"><span class="muted tiny">Cintura</span><b id="clientWaist">—</b></div>
         <div class="metric"><span class="muted tiny">Plan nutricional</span><b id="clientPlan">—</b></div>
       </div>
@@ -2645,7 +2646,7 @@ input:not([type="checkbox"]):not([type="radio"]):focus,select:focus,textarea:foc
         <button class="btn dark" onclick="openTrainerClientSection('nutricion')">🥗 Nutrición</button>
         <button class="btn dark" onclick="openTrainerClientSection('suplementacion')">🧪 Suplementación</button>
         <button class="btn dark" onclick="openTrainerCheckins(activeTrainerClientId)">📸 Check-ins</button>
-        <button class="btn dark" onclick="showPage('progreso')">📊 Progreso</button>
+        <button class="btn dark" onclick="openClientScopedProgress()">📊 Progreso</button>
       </div>
       <div class="service-selector"><div class="row"><div><h4>Servicios de este cliente</h4><div class="muted tiny">Los apartados desactivados dejarán de aparecer en su cuenta.</div></div><span id="clientServicesBadge" class="pill assignment-inactive">SIN ASIGNAR</span></div><div id="clientServicesActiveView" class="assignment-view" hidden><b id="clientServicesActiveText">—</b><button class="btn dark" type="button" onclick="editClientServices()">Modificar</button></div><div id="clientServicesEditor" class="assignment-editor"><div class="service-options">
         <label class="service-option"><input id="clientServiceTraining" type="checkbox" onchange="clientServicesChanged()"> 🏋 Entrenamiento</label>
@@ -2660,6 +2661,7 @@ input:not([type="checkbox"]):not([type="radio"]):focus,select:focus,textarea:foc
         <div class="client-summary-card"><div class="label">RUTINA ACTIVA</div><div class="big" id="profileRoutineName">—</div><div class="small" id="profileRoutineMeta">Cargando…</div></div>
         <div class="client-summary-card"><div class="label">NUTRICIÓN</div><div class="big" id="profileNutritionName">—</div><div class="small" id="profileNutritionMeta">Cargando…</div></div>
         <div class="client-summary-card"><div class="label">ADHERENCIA HOY</div><div class="big" id="summaryClientAdherence">—</div><div class="small" id="profileAdherenceMeta">Comidas realizadas</div></div>
+        <div class="client-summary-card"><div class="label">ENTRENAMIENTO SEMANAL</div><div class="big" id="summaryWorkoutAdherence">—</div><div class="small" id="summaryWorkoutAdherencePct">Entrenos realizados</div></div>
         <div class="client-summary-card"><div class="label">ÚLTIMO CHECK-IN</div><div class="big" id="profileCheckinDate">—</div><div class="small" id="profileCheckinStatus">Sin registros</div></div>
       </div>
 
@@ -2872,7 +2874,7 @@ input:not([type="checkbox"]):not([type="radio"]):focus,select:focus,textarea:foc
 
         <div class="readiness-actions">
           <button class="btn dark" type="button" onclick="loadClientReadiness(activeTrainerClientId)">↻ Recalcular</button>
-          <button class="btn dark" type="button" onclick="showPage('progreso')">📸 Ver check-ins</button>
+          <button class="btn dark" type="button" onclick="openClientScopedProgress()">📸 Ver progreso</button>
         </div>
       </div>
 
@@ -2915,7 +2917,7 @@ input:not([type="checkbox"]):not([type="radio"]):focus,select:focus,textarea:foc
           <button class="btn" type="button" onclick="client360SendMessage()">💬 Mensaje</button>
           <button class="btn dark" type="button" onclick="client360CreateTask()">✅ Nueva tarea</button>
           <button class="btn dark" type="button" onclick="showPage('nutricion')">🥗 Nutrición</button>
-          <button class="btn dark" type="button" onclick="showPage('progreso')">📈 Progreso</button>
+          <button class="btn dark" type="button" onclick="openClientScopedProgress()">📈 Progreso</button>
         </div>
 
         <div id="client360Grid" class="client360-grid">
@@ -3180,7 +3182,8 @@ input:not([type="checkbox"]):not([type="radio"]):focus,select:focus,textarea:foc
 </section>
 
 <section id="progreso" class="section">
-  <div class="header"><div><h1>Progreso real</h1><div class="muted">Evolución corporal de check-ins y rendimiento de entrenamientos guardados en Supabase.</div></div><button class="btn dark" type="button" onclick="loadTrainerProgress();loadTrainerBodyProgress();loadTrainerWeeklyReports();loadTrainerGoals();loadTrainerMeasurements();loadTrainerPhotoComparison()">↻ Actualizar</button></div>
+  <div class="header"><div><h1 id="trainerProgressTitle">Progreso real</h1><div id="trainerProgressSubtitle" class="muted">Evolución corporal de check-ins y rendimiento de entrenamientos guardados en Supabase.</div></div><button class="btn dark" type="button" onclick="loadTrainerProgress();loadTrainerBodyProgress();loadTrainerWeeklyReports();loadTrainerGoals();loadTrainerMeasurements();loadTrainerPhotoComparison()">↻ Actualizar</button></div>
+  <div id="trainerProgressScopeBar" class="trainer-client-scope" style="display:none"></div>
   <div class="card" style="margin-top:14px">
     <div class="row"><div><h3 style="margin:0">Evolución corporal por cliente</h3><div class="muted tiny">Peso y cintura desde los check-ins reales.</div></div><span class="pill">Check-ins</span></div>
     <div id="trainerBodyProgressList"><div class="muted tiny" style="margin-top:12px">Cargando evolución corporal…</div></div>
@@ -5320,7 +5323,11 @@ function showPage(id,vicOptions={}){
     renderTrainerCheckinsScope();loadTrainerCheckins();
   }
   if(id==="entrenamientos" && currentProfile?.role==="trainer")loadTrainerRoutines();
-  if(id==="progreso" && currentProfile?.role==="trainer"){loadTrainerProgress();loadTrainerBodyProgress();loadTrainerWeeklyReports();loadTrainerGoals();loadTrainerMeasurements();loadTrainerPhotoComparison();}
+  if(id==="progreso" && currentProfile?.role==="trainer"){
+    if(!vicOptions?.trainerProgressScope)trainerProgressClientId=null;
+    renderTrainerProgressScope();
+    loadTrainerProgress();loadTrainerBodyProgress();loadTrainerWeeklyReports();loadTrainerGoals();loadTrainerMeasurements();loadTrainerPhotoComparison();
+  }
   if(id==="nutricion" && currentProfile?.role==="trainer"){smartNutritionInit();loadTrainerNutrition();}
   if(id==="suplementacion" && currentProfile?.role==="trainer")loadTrainerSupplements();
   if(id==="pagos" && currentProfile?.role==="trainer")loadTrainerPayments();
@@ -5520,6 +5527,9 @@ async function loadTrainerClients(){
     avatarPath:p.avatar_url||'',
     avatarUrl:'',
     adherence:null,
+    workoutAdherenceDone:0,
+    workoutAdherenceTarget:0,
+    workoutAdherencePct:null,
     check:'Pendiente',
     status:'Activo',
     today:'Sin asignar',
@@ -5646,18 +5656,38 @@ async function loadTrainerDashboardStatsOnce(){
   const weekStart=checkinWeekStartISO();
   const today=nutritionToday();
 
-  const [sessionsRes,plansRes,checkinsWeekRes,weightCheckinsRes]=await Promise.all([
-   sb.from('workout_sessions').select('id,client_id,started_at,completed_at').in('client_id',ids).not('completed_at','is',null).gte('completed_at',since7).order('completed_at',{ascending:false}),
+  const [sessionsRes,plansRes,checkinsWeekRes,weightCheckinsRes,routinesRes]=await Promise.all([
+   sb.from('workout_sessions').select('id,client_id,workout_day_id,started_at,completed_at').in('client_id',ids).not('completed_at','is',null).gte('completed_at',since7).order('completed_at',{ascending:false}),
    sb.from('nutrition_plans').select('id,client_id,created_at,target_calories,target_protein_g,target_carbs_g,target_fat_g').eq('trainer_id',currentProfile.id).eq('status','active').in('client_id',ids),
    sb.from('checkins').select('id,client_id,checkin_date,created_at').eq('trainer_id',currentProfile.id).gte('checkin_date',weekStart).lte('checkin_date',today).order('created_at',{ascending:false}),
-   sb.from('checkins').select('client_id,checkin_date,weight_kg,created_at').eq('trainer_id',currentProfile.id).not('weight_kg','is',null).order('checkin_date',{ascending:false}).limit(60)
+   sb.from('checkins').select('client_id,checkin_date,weight_kg,created_at').eq('trainer_id',currentProfile.id).not('weight_kg','is',null).order('checkin_date',{ascending:false}).limit(60),
+   sb.from('routines').select('id,client_id').eq('trainer_id',currentProfile.id).eq('status','active').in('client_id',ids)
   ]);
-  for(const r of [sessionsRes,plansRes,checkinsWeekRes,weightCheckinsRes])if(r.error)throw r.error;
+  for(const r of [sessionsRes,plansRes,checkinsWeekRes,weightCheckinsRes,routinesRes])if(r.error)throw r.error;
 
   const sessions=sessionsRes.data||[];
   const plans=plansRes.data||[];
   const weekCheckins=checkinsWeekRes.data||[];
   const weightCheckins=(weightCheckinsRes.data||[]).reverse();
+  const activeRoutines=routinesRes.data||[],routineIds=activeRoutines.map(r=>r.id);
+  let activeDays=[];
+  if(routineIds.length){
+   const daysRes=await sb.from('workout_days').select('id,routine_id').in('routine_id',routineIds).eq('is_archived',false);
+   if(daysRes.error)throw daysRes.error;activeDays=daysRes.data||[];
+  }
+  const routineClient=new Map(activeRoutines.map(r=>[r.id,r.client_id]));
+  const dayClient=new Map(activeDays.map(d=>[d.id,routineClient.get(d.routine_id)]));
+  const weeklyTargets=new Map(ids.map(id=>[id,0]));
+  for(const d of activeDays){const clientId=dayClient.get(d.id);if(clientId)weeklyTargets.set(clientId,(weeklyTargets.get(clientId)||0)+1)}
+  const weeklyDoneSets=new Map(ids.map(id=>[id,new Set()]));
+  for(const s of sessions){
+   if(String(s.completed_at||'').slice(0,10)<weekStart)continue;
+   const expectedClient=dayClient.get(s.workout_day_id);if(expectedClient===s.client_id)weeklyDoneSets.get(s.client_id)?.add(s.workout_day_id);
+  }
+  for(const c of clients){
+   const target=weeklyTargets.get(c.id)||0,done=Math.min(weeklyDoneSets.get(c.id)?.size||0,target);
+   c.workoutAdherenceTarget=target;c.workoutAdherenceDone=done;c.workoutAdherencePct=target?Math.round(done/target*100):null;
+  }
 
   document.getElementById('dashboardWorkouts7').textContent=sessions.length;
   document.getElementById('dashboardWorkoutsMeta').textContent=sessions.length===1?'1 sesión completada':'Sesiones completadas';
@@ -5762,7 +5792,7 @@ function renderDashboard(){
  const newList=document.getElementById('newClientList');if(newList)newList.innerHTML=newcomers.map(({c,i})=>`<div class="new-client-item" onclick="openClient(${i})">${profileAvatarHtml(c,'avatar')}<div class="new-client-copy"><b>${escHtml(c.name)}</b><small>${newClientJoinedLabel(c.joinedAt)}</small></div><span class="new-client-badge">NUEVO</span></div>`).join('');
  if(newPanel)newPanel.classList.toggle('visible',newcomers.length>0);
  const activityOrdered=clients.map((c,i)=>({c,i})).sort((a,b)=>Number(isNewTrainerClient(b.c))-Number(isNewTrainerClient(a.c))||(b.c.activityScore||0)-(a.c.activityScore||0)||new Date(b.c.lastActivityAt||0)-new Date(a.c.lastActivityAt||0)||a.c.name.localeCompare(b.c.name,'es'));
- document.getElementById("clientStrip").innerHTML=activityOrdered.length?activityOrdered.slice(0,10).map(({c,i})=>`<div class="client-card" onclick="openClient(${i})"><span class="status-dot"></span><div class="client-card-main">${profileAvatarHtml(c,'avatar')}<div class="client-card-copy"><h4>${c.name}</h4><div class="meta">${c.weight} · ${c.goal}</div></div></div><div class="bar"><i style="width:${c.adherence??0}%"></i></div><div class="client-card-foot"><span class="green">${c.adherence==null?'—':c.adherence+'%'}</span><span class="blue tiny">${c.today}</span></div></div>`).join(""):'<div class="empty-state" style="grid-column:1/-1">Todavía no tienes clientes reales. Pulsa “+ Nuevo cliente”.</div>';
+ document.getElementById("clientStrip").innerHTML=activityOrdered.length?activityOrdered.slice(0,10).map(({c,i})=>`<div class="client-card" onclick="openClient(${i})"><span class="status-dot"></span><div class="client-card-main">${profileAvatarHtml(c,'avatar')}<div class="client-card-copy"><h4>${c.name}</h4><div class="meta">${c.weight} · ${c.goal}</div></div></div><div class="bar"><i style="width:${c.adherence??0}%"></i></div><div class="client-card-foot"><span class="green">🥗 ${c.adherence==null?'—':c.adherence+'%'}</span><span class="blue tiny">🏋 ${c.workoutAdherenceTarget?`${c.workoutAdherenceDone}/${c.workoutAdherenceTarget} · ${c.workoutAdherencePct}%`:'—'}</span></div></div>`).join(""):'<div class="empty-state" style="grid-column:1/-1">Todavía no tienes clientes reales. Pulsa “+ Nuevo cliente”.</div>';
  const pending=clients.filter(c=>c.check!=='Recibido');
  document.getElementById("pendingChecks").innerHTML=pending.length?pending.slice(0,4).map(c=>`<div class="activity"><div class="icon-dot check-dot">▣</div><div><b>${c.name}</b><div class="muted tiny">Check-in pendiente esta semana</div></div></div>`).join(""):'<div class="muted tiny">✓ Sin check-ins pendientes esta semana.</div>';
  loadTrainerAgendaDashboard();
@@ -5780,11 +5810,11 @@ function renderClientTable(){
  const q=(document.getElementById("clientSearch")?.value||"").toLowerCase();
  const el=document.getElementById("clientTable");if(!el)return;
  const visible=clients.map((c,i)=>({...c,i})).filter(c=>(clientGenderFilter==='all'||c.gender===clientGenderFilter)&&(c.name+" "+c.goal+" "+c.email).toLowerCase().includes(q)).sort((a,b)=>Number(isNewTrainerClient(b))-Number(isNewTrainerClient(a))||(b.activityScore||0)-(a.activityScore||0)||new Date(b.lastActivityAt||0)-new Date(a.lastActivityAt||0)||a.name.localeCompare(b.name,'es'));
- if(!visible.length){el.innerHTML='<tr><td colspan="6"><div class="empty-state">No hay clientes en este filtro.</div></td></tr>';return}
+ if(!visible.length){el.innerHTML='<tr><td colspan="7"><div class="empty-state">No hay clientes en este filtro.</div></td></tr>';return}
  const groups=clientGenderFilter==='all'?['female','male','other']:[clientGenderFilter];
  el.innerHTML=groups.map(g=>{
   const rows=visible.filter(c=>c.gender===g);if(!rows.length)return '';
-  return `<tr class="client-group-row"><td colspan="6">${clientGenderLabel(g)} · ${rows.length}</td></tr>`+rows.map(c=>`<tr><td><div class="client-table-person">${profileAvatarHtml(c,'table-avatar')}<div><b>${c.name}</b>${isNewTrainerClient(c)?'<span class="client-new-badge">NUEVO</span>':''}<div class="muted tiny">${c.email}</div>${isNewTrainerClient(c)?`<div class="muted tiny" style="color:#d8ad4a">${newClientJoinedLabel(c.joinedAt)}</div>`:''}<div class="client-activity ${c.activityLevel||'low'}" title="${escHtml(c.activitySummary||'Actividad reciente')}">● ${escHtml(c.activityLabel||'Sin actividad reciente')}</div><div class="muted tiny">${escHtml(c.activitySummary||'')}</div><div class="service-badges">${c.services?.training?'<span class="service-badge">Entreno</span>':''}${c.services?.nutrition?'<span class="service-badge">Nutrición</span>':''}${c.services?.supplements?'<span class="service-badge">Suplementos</span>':''}${c.services?.presential?'<span class="service-badge">Presencial</span>':''}</div></div></div></td><td>${c.goal}</td><td>${c.weight}</td><td><span class="muted">${c.adherence==null?'—':c.adherence+'%'}</span></td><td>${c.check}</td><td><button class="btn dark" onclick="openClient(${c.i})">Abrir</button></td></tr>`).join('');
+  return `<tr class="client-group-row"><td colspan="7">${clientGenderLabel(g)} · ${rows.length}</td></tr>`+rows.map(c=>`<tr><td><div class="client-table-person">${profileAvatarHtml(c,'table-avatar')}<div><b>${c.name}</b>${isNewTrainerClient(c)?'<span class="client-new-badge">NUEVO</span>':''}<div class="muted tiny">${c.email}</div>${isNewTrainerClient(c)?`<div class="muted tiny" style="color:#d8ad4a">${newClientJoinedLabel(c.joinedAt)}</div>`:''}<div class="client-activity ${c.activityLevel||'low'}" title="${escHtml(c.activitySummary||'Actividad reciente')}">● ${escHtml(c.activityLabel||'Sin actividad reciente')}</div><div class="muted tiny">${escHtml(c.activitySummary||'')}</div><div class="service-badges">${c.services?.training?'<span class="service-badge">Entreno</span>':''}${c.services?.nutrition?'<span class="service-badge">Nutrición</span>':''}${c.services?.supplements?'<span class="service-badge">Suplementos</span>':''}${c.services?.presential?'<span class="service-badge">Presencial</span>':''}</div></div></div></td><td>${c.goal}</td><td>${c.weight}</td><td><span class="green">${c.adherence==null?'—':c.adherence+'%'}</span></td><td><b>${c.workoutAdherenceTarget?`${c.workoutAdherenceDone}/${c.workoutAdherenceTarget}`:'—'}</b><div class="muted tiny">${c.workoutAdherencePct==null?'Sin pauta semanal':c.workoutAdherencePct+'%'}</div></td><td>${c.check}</td><td><button class="btn dark" onclick="openClient(${c.i})">Abrir</button></td></tr>`).join('');
  }).join('');
 }
 window.setClientGenderFilter=setClientGenderFilter;
@@ -5877,12 +5907,22 @@ function scrollClientWorkoutHistory(){
  const card=document.getElementById('clientWorkoutHistoryCard');
  if(card)card.scrollIntoView({behavior:'smooth',block:'start'});
 }
-async function openClientScopedProgress(){
- const clientId=activeTrainerClientId;
- showPage('progreso');
- await Promise.resolve();
- const selectors=['trainerReportClient','trainerGoalClient','trainerMeasureClient','trainerPhotoClient'];
- for(const id of selectors){const el=document.getElementById(id);if(el&&[...el.options].some(o=>o.value===clientId)){el.value=clientId;el.dispatchEvent(new Event('change'))}}
+let trainerProgressClientId=null;
+function renderTrainerProgressScope(){
+ const bar=document.getElementById('trainerProgressScopeBar'),title=document.getElementById('trainerProgressTitle'),subtitle=document.getElementById('trainerProgressSubtitle');
+ const client=clients.find(c=>c.id===trainerProgressClientId);
+ if(!client){if(bar){bar.style.display='none';bar.innerHTML=''}if(title)title.textContent='Progreso real';if(subtitle)subtitle.textContent='Evolución corporal de check-ins y rendimiento de entrenamientos guardados en Supabase.';return}
+ if(title)title.textContent=`Progreso de ${client.name}`;
+ if(subtitle)subtitle.textContent='Check-ins, adherencia y entrenamientos exclusivamente de este cliente.';
+ if(bar){bar.style.display='flex';bar.innerHTML=`<div><b>Viendo solo a ${escHtml(client.name)}</b><div class="muted tiny">Los datos de los demás clientes están ocultos.</div></div><button class="btn ghost" type="button" onclick="showAllTrainerProgress()">Ver todos los clientes</button>`}
+}
+function openClientScopedProgress(){
+ trainerProgressClientId=activeTrainerClientId;
+ showPage('progreso',{trainerProgressScope:true});
+}
+function showAllTrainerProgress(){
+ trainerProgressClientId=null;
+ showPage('progreso',{trainerProgressScope:true});
 }
 function renderChecks(){const el=document.getElementById("checkList");if(!el)return;el.innerHTML=clients.length?clients.map((c,i)=>`<div class="activity"><div class="icon-dot check-dot">▣</div><div style="flex:1"><b>${c.name}</b><div class="muted tiny">Peso ${c.weight} · Check-in ${c.check}</div></div><button class="btn dark" onclick="openClient(${i})">Revisar</button></div>`).join(""):'<div class="empty-state">Todavía no hay clientes.</div>'}
 
@@ -6023,8 +6063,9 @@ function trackingDateLabel(iso){
 async function loadTrainerClientTracking(clientId){
  if(currentProfile?.role!=='trainer'||!clientId)return;
  const token=clientId;
- ['clientTrackWorkoutAdherence','clientTrackWorkouts7','clientTrackWorkouts30','clientTrackLastWorkout','clientTrackLastCheckin'].forEach(id=>profileSet(id,'…'));
+ ['clientTrackWorkoutAdherence','clientWorkoutAdherence','summaryWorkoutAdherence','clientTrackWorkouts7','clientTrackWorkouts30','clientTrackLastWorkout','clientTrackLastCheckin'].forEach(id=>profileSet(id,'…'));
  profileSet('clientTrackWorkoutAdherencePct','Entrenos realizados');
+ profileSet('summaryWorkoutAdherencePct','Entrenos realizados');
  const status=document.getElementById('clientTodayWorkoutStatus');
  if(status){status.className='client-today-status';status.innerHTML='<span class="status-dot"></span><div><b>Comprobando el entreno de hoy…</b><div class="muted tiny">Consultando la planificación y los registros.</div></div>'}
  try{
@@ -6057,6 +6098,9 @@ async function loadTrainerClientTracking(clientId){
   if(status){status.className='client-today-status '+cls;status.innerHTML=`<span class="status-dot"></span><div><b>${escHtml(title)}</b><div class="muted tiny">${escHtml(meta)}</div></div>`}
   profileSet('clientTrackWorkoutAdherence',weeklyTarget?`${weeklyDone}/${weeklyTarget}`:'—');
   profileSet('clientTrackWorkoutAdherencePct',weeklyTarget?`${weeklyPct}% de adherencia esta semana`:'Rutina semanal sin sesiones configuradas');
+  profileSet('clientWorkoutAdherence',weeklyTarget?`${weeklyDone}/${weeklyTarget} · ${weeklyPct}%`:'—');
+  profileSet('summaryWorkoutAdherence',weeklyTarget?`${weeklyDone}/${weeklyTarget}`:'—');
+  profileSet('summaryWorkoutAdherencePct',weeklyTarget?`${weeklyPct}% de adherencia`:'Sin sesiones configuradas');
   profileSet('clientTrackWorkouts7',String(completed7.length));
   profileSet('clientTrackWorkouts30',String(completed.length));
   profileSet('clientTrackLastWorkout',trackingDateLabel(completed[0]?.completed_at));
@@ -6064,8 +6108,9 @@ async function loadTrainerClientTracking(clientId){
  }catch(error){
   console.error(error);
   if(activeTrainerClientId!==token)return;
-  ['clientTrackWorkoutAdherence','clientTrackWorkouts7','clientTrackWorkouts30','clientTrackLastWorkout','clientTrackLastCheckin'].forEach(id=>profileSet(id,'—'));
+  ['clientTrackWorkoutAdherence','clientWorkoutAdherence','summaryWorkoutAdherence','clientTrackWorkouts7','clientTrackWorkouts30','clientTrackLastWorkout','clientTrackLastCheckin'].forEach(id=>profileSet(id,'—'));
   profileSet('clientTrackWorkoutAdherencePct','No disponible');
+  profileSet('summaryWorkoutAdherencePct','No disponible');
   if(status){status.className='client-today-status';status.innerHTML='<span class="status-dot"></span><div><b>No se pudo comprobar el entreno de hoy</b><div class="muted tiny">Puedes seguir consultando el historial detallado.</div></div>'}
  }
 }
@@ -8649,7 +8694,8 @@ async function loadClientProgress(){
 }
 async function loadTrainerProgress(){
  if(currentProfile?.role!=='trainer')return;
- const clientIds=clients.map(c=>c.id);
+ const visibleClients=trainerProgressClientId?clients.filter(c=>c.id===trainerProgressClientId):clients;
+ const clientIds=visibleClients.map(c=>c.id);
  const list=document.getElementById('trainerClientProgressList');
  if(!clientIds.length){
   ['trainerProgressSessions','trainerProgressVolume7','trainerProgressActive7','trainerProgressBestWeight'].forEach(id=>{const e=document.getElementById(id);if(e)e.textContent='0'});
@@ -8667,7 +8713,7 @@ async function loadTrainerProgress(){
   const vol7=logs7.reduce((sum,l)=>sum+(Number(l.reps_completed||0)*Number(l.weight_kg||0)),0);
   const active7=new Set(sessions7.map(s=>s.client_id)).size;
   let best={kg:0,name:'Todavía sin datos'};
-  const rows=clients.map(c=>{
+  const rows=visibleClients.map(c=>{
    const pc=data.perClient.get(c.id)||{sessions:[],logs:[],volume:0,bestWeight:0,lastSession:null,exerciseStats:new Map()};
    const bestEx=[...pc.exerciseStats.values()].sort((a,b)=>b.maxKg-a.maxKg)[0];
    if(bestEx&&bestEx.maxKg>best.kg)best={kg:bestEx.maxKg,name:bestEx.name+' · '+c.name};
@@ -8677,7 +8723,7 @@ async function loadTrainerProgress(){
   document.getElementById('trainerProgressSessions7').textContent='Últimos 7 días: '+sessions7.length;
   document.getElementById('trainerProgressVolume7').textContent=formatKgValue(vol7);
   document.getElementById('trainerProgressActive7').textContent=active7;
-  document.getElementById('trainerProgressActiveMeta').textContent=`de ${clients.length} clientes activos`;
+  document.getElementById('trainerProgressActiveMeta').textContent=trainerProgressClientId?'cliente seleccionado':`de ${clients.length} clientes activos`;
   document.getElementById('trainerProgressBestWeight').textContent=best.kg?best.kg+' kg':'—';
   document.getElementById('trainerProgressBestExercise').textContent=best.name;
   renderWeekBars('trainerWeeklyBars',data.sessions);
@@ -8764,14 +8810,15 @@ async function loadTrainerBodyProgress(){
  if(!clients.length){list.innerHTML='<div class="empty-state" style="margin-top:12px">Añade clientes para ver su evolución corporal.</div>';return}
  list.innerHTML='<div class="muted tiny" style="margin-top:12px">Cargando evolución corporal…</div>';
  try{
-  const {data:rows,error}=await sb.from('checkins')
-   .select('client_id,checkin_date,weight_kg,waist_cm')
-   .eq('trainer_id',currentProfile.id)
+  let query=sb.from('checkins').select('client_id,checkin_date,weight_kg,waist_cm').eq('trainer_id',currentProfile.id);
+  if(trainerProgressClientId)query=query.eq('client_id',trainerProgressClientId);
+  const {data:rows,error}=await query
    .order('checkin_date',{ascending:true});
   if(error)throw error;
   const groups=new Map();
   for(const r of rows||[]){if(!groups.has(r.client_id))groups.set(r.client_id,[]);groups.get(r.client_id).push(r)}
-  list.innerHTML=clients.map(c=>{
+  const visibleClients=trainerProgressClientId?clients.filter(c=>c.id===trainerProgressClientId):clients;
+  list.innerHTML=visibleClients.map(c=>{
    const arr=groups.get(c.id)||[],ws=bodySeries(arr,'weight_kg'),cs=bodySeries(arr,'waist_cm');
    const firstW=ws[0]?.value??null,lastW=ws.at(-1)?.value??null,dW=(firstW!=null&&lastW!=null)?lastW-firstW:null;
    const firstC=cs[0]?.value??null,lastC=cs.at(-1)?.value??null,dC=(firstC!=null&&lastC!=null)?lastC-firstC:null;
@@ -15286,7 +15333,8 @@ async function loadTrainerWeeklyReports(){
  if(!clientSelect||!weekSelect)return;
  const previousClient=clientSelect.value;
  clientSelect.innerHTML=clients.map(c=>`<option value="${c.id}">${escHtml(c.name)}</option>`).join('');
- if(previousClient&&clients.some(c=>c.id===previousClient))clientSelect.value=previousClient;
+ if(trainerProgressClientId&&clients.some(c=>c.id===trainerProgressClientId))clientSelect.value=trainerProgressClientId;
+ else if(previousClient&&clients.some(c=>c.id===previousClient))clientSelect.value=previousClient;
  else if(clients[0])clientSelect.value=clients[0].id;
  weeklyBuildOptions(weekSelect,weekSelect.value||weeklyCurrentStart());
  if(!clients.length){
@@ -15510,7 +15558,8 @@ async function loadTrainerGoals(){
  const select=document.getElementById('trainerGoalClient');if(!select)return;
  const previous=select.value;
  select.innerHTML=clients.map(c=>`<option value="${c.id}">${escHtml(c.name)}</option>`).join('');
- if(previous&&clients.some(c=>c.id===previous))select.value=previous;
+ if(trainerProgressClientId&&clients.some(c=>c.id===trainerProgressClientId))select.value=trainerProgressClientId;
+ else if(previous&&clients.some(c=>c.id===previous))select.value=previous;
  else if(clients[0])select.value=clients[0].id;
  if(!clients.length){
   trainerGoalRow=null;trainerGoalCurrent=null;renderGoal('trainer',null,null);return;
@@ -15682,7 +15731,8 @@ async function loadTrainerMeasurements(){
  const select=document.getElementById('trainerMeasureClient');if(!select)return;
  const previous=select.value;
  select.innerHTML=clients.map(c=>`<option value="${c.id}">${escHtml(c.name)}</option>`).join('');
- if(previous&&clients.some(c=>c.id===previous))select.value=previous;
+ if(trainerProgressClientId&&clients.some(c=>c.id===trainerProgressClientId))select.value=trainerProgressClientId;
+ else if(previous&&clients.some(c=>c.id===previous))select.value=previous;
  else if(clients[0])select.value=clients[0].id;
  if(!clients.length){
   document.getElementById('trainerMeasureEmpty').textContent='Añade un cliente para registrar evaluaciones.';
@@ -15841,9 +15891,9 @@ async function loadTrainerPhotoComparison(){
  if(!empty||!content)return;
  empty.style.display='block';empty.textContent='Cargando fotos…';content.style.display='none';
  try{
-  const {data,error}=await sb.from('checkins')
-   .select('id,client_id,checkin_date,weight_kg,waist_cm,front_photo_path,side_photo_path,back_photo_path')
-   .eq('trainer_id',currentProfile.id)
+  let photoQuery=sb.from('checkins').select('id,client_id,checkin_date,weight_kg,waist_cm,front_photo_path,side_photo_path,back_photo_path').eq('trainer_id',currentProfile.id);
+  if(trainerProgressClientId)photoQuery=photoQuery.eq('client_id',trainerProgressClientId);
+  const {data,error}=await photoQuery
    .order('checkin_date',{ascending:false})
    .order('created_at',{ascending:false});
   if(error)throw error;
@@ -15856,7 +15906,8 @@ async function loadTrainerPhotoComparison(){
    empty.textContent='Todavía no hay fotos de progreso. El cliente puede añadirlas en su próximo check-in.';
    return;
   }
-  if(!clientSelect.value)clientSelect.value=clientsWithPhotos[0].id;
+  if(trainerProgressClientId&&clientsWithPhotos.some(c=>c.id===trainerProgressClientId))clientSelect.value=trainerProgressClientId;
+  else if(!clientSelect.value)clientSelect.value=clientsWithPhotos[0].id;
   trainerPhotoClientChanged();
  }catch(error){
   console.error(error);empty.textContent='No se pudieron cargar las fotos de progreso.';
