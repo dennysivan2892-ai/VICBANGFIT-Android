@@ -172,11 +172,11 @@ jobs:
             --ks-key-alias androiddebugkey \
             --ks-pass pass:android \
             --key-pass pass:android \
-            --out android/app/build/outputs/apk/release/VICBANGFIT.apk \
+            --out android/app/build/outputs/apk/release/VICBANGFIT-build-${{ github.run_number }}.apk \
             android/app/build/outputs/apk/release/VICBANGFIT-aligned.apk
 
           "$BUILD_TOOLS/apksigner" verify --verbose --print-certs \
-            android/app/build/outputs/apk/release/VICBANGFIT.apk
+            android/app/build/outputs/apk/release/VICBANGFIT-build-${{ github.run_number }}.apk
 
       - name: Publicar APK en GitHub Releases
         env:
@@ -184,6 +184,6 @@ jobs:
         run: |
           tag="android-build-${{ github.run_number }}"
           gh release create "$tag" \
-            android/app/build/outputs/apk/release/VICBANGFIT.apk \
+            android/app/build/outputs/apk/release/VICBANGFIT-build-${{ github.run_number }}.apk \
             --title "VICBANGFIT Android" \
             --notes "APK de VICBANGFIT generado automáticamente desde la versión actual."
