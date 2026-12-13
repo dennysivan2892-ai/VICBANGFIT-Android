@@ -49,4 +49,8 @@ test('client list shows food and workout adherence side by side',()=>{
  assert.match(html,/workoutAdherenceTarget/);
  assert.match(html,/workoutAdherencePct/);
  assert.match(html,/weeklyDoneSets/);
+ assert.match(html,/🥗 Comidas hoy/);
+ assert.match(html,/🏋 Entrenos semana/);
+ assert.match(html,/client-adherence-item training/);
+ assert.match(html,/vicActivePage\(\)==='cliente'/);
 });
