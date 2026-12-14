@@ -4240,12 +4240,21 @@ input:not([type="checkbox"]):not([type="radio"]):focus,select:focus,textarea:foc
     </div>
 
     <div class="supp-editor-grid" style="margin-top:14px">
-      <div class="field"><label>Cliente</label><select id="suppClient"></select></div>
+      <div class="field"><label>Cliente</label><select id="suppClient" onchange="loadSupplementClientContext(this.value)"></select></div>
       <div class="field"><label>Nombre del plan</label><input id="suppPlanName" value="Plan de suplementación" placeholder="Ej. Rendimiento y recuperación"></div>
       <div class="field"><label>Objetivo</label><select id="suppGoal"><option value="general">General</option><option value="fat_loss">Pérdida de grasa</option><option value="muscle_gain">Ganancia muscular</option><option value="strength">Fuerza</option><option value="performance">Rendimiento</option><option value="recovery">Recuperación</option></select></div>
       <div class="field"><label>Generador orientativo</label><button class="btn dark" style="width:100%" type="button" onclick="generateSupplementTemplate()">✨ Proponer base</button></div>
       <div class="field wide"><label>Notas generales</label><textarea id="suppPlanNotes" placeholder="Indicaciones generales, tolerancia, observaciones…"></textarea></div>
     </div>
+
+    <div id="suppClientScience" class="supp-safety-note" style="margin-top:12px">Selecciona un cliente para cargar sus datos de referencia.</div>
+    <div class="supp-editor-grid" style="margin-top:10px">
+      <label class="field"><span>Control previo</span><span class="tiny"><input id="suppScreenMedication" type="checkbox" onchange="refreshSupplementScience()"> Toma medicación</span></label>
+      <label class="field"><span>Control previo</span><span class="tiny"><input id="suppScreenRenal" type="checkbox" onchange="refreshSupplementScience()"> Enfermedad renal / control de electrolitos</span></label>
+      <label class="field"><span>Control previo</span><span class="tiny"><input id="suppScreenPregnancy" type="checkbox" onchange="refreshSupplementScience()"> Embarazo o lactancia</span></label>
+      <label class="field"><span>Control previo</span><span class="tiny"><input id="suppScreenStimulants" type="checkbox" onchange="refreshSupplementScience()"> Hipertensión, arritmia, ansiedad o insomnio</span></label>
+    </div>
+    <datalist id="suppScienceList"></datalist>
 
     <div class="row" style="margin-top:15px"><h3 style="margin:0">Suplementos</h3><button class="btn dark" type="button" onclick="addSupplementEditor()">＋ Añadir suplemento</button></div>
     <div id="suppEditorList" class="supp-editor-list"></div>
@@ -17222,14 +17231,19 @@ async function clearTrainerClientStepTarget(){
 let trainerSupplementPlans=[];
 let supplementEditingPlanId=null;
 let supplementEditorSeq=0;
+let supplementClientContext={clientId:'',weight:null,age:null,sex:'',source:''};
 
 const SUPPLEMENT_LIBRARY=[
- {name:'Creatina monohidrato',evidence:'high',evidenceLabel:'Evidencia alta',dose:'3–5 g/día',timing:'Diario',purpose:'Fuerza, potencia y apoyo a la ganancia de masa muscular junto al entrenamiento.',safety:'Puede aumentar algo el peso corporal por agua intracelular. Si existe enfermedad renal o indicación médica, consultar antes de usar.'},
+ {name:'Creatina monohidrato',evidence:'high',evidenceLabel:'Evidencia alta',dose:'3–5 g/día',timing:'A cualquier hora; priorizar constancia',purpose:'Fuerza, potencia y apoyo a la ganancia de masa muscular junto al entrenamiento.',safety:'Puede aumentar algo el peso corporal por agua intracelular. Si existe enfermedad renal o indicación médica, consultar antes de usar.',rule:'creatine',target:5,unit:'g'},
  {name:'Proteína en polvo',evidence:'high',evidenceLabel:'Evidencia alta',dose:'Según necesidad',timing:'Cuando ayude a alcanzar la proteína diaria',purpose:'Herramienta práctica para completar la ingesta de proteína; no es obligatoria si la dieta ya cubre el objetivo.',safety:'Revisar alergias/intolerancias y el etiquetado del producto.'},
- {name:'Cafeína',evidence:'high',evidenceLabel:'Evidencia alta',dose:'Individualizar',timing:'Antes del entrenamiento',purpose:'Puede mejorar alerta y rendimiento en algunas personas.',safety:'Puede afectar sueño, ansiedad, frecuencia cardiaca y presión arterial. Evitar automatizar su uso; revisar tolerancia, medicación y condiciones médicas.'},
+ {name:'Cafeína',evidence:'high',evidenceLabel:'Evidencia alta',dose:'Hasta 3 mg/kg por toma; máximo conservador 200 mg',timing:'30–60 min antes del entrenamiento; evitar cerca del sueño',purpose:'Puede mejorar alerta y rendimiento en algunas personas.',safety:'Contar café, bebidas energéticas y otras fuentes. Máximo diario general 400 mg en adultos sanos; embarazo/lactancia 200 mg/día. Puede afectar sueño, ansiedad, frecuencia cardiaca y presión arterial.',rule:'caffeine',unit:'mg'},
  {name:'Beta-alanina',evidence:'moderate',evidenceLabel:'Evidencia moderada',dose:'Individualizar',timing:'Uso continuado / dosis repartidas',purpose:'Puede ser útil en esfuerzos intensos de duración intermedia y series repetidas.',safety:'Puede producir hormigueo transitorio. Revisar tolerancia y necesidad real según el deporte.'},
  {name:'Electrolitos',evidence:'moderate',evidenceLabel:'Evidencia contextual',dose:'Según sudoración y producto',timing:'Antes / durante / después',purpose:'Útiles especialmente cuando hay sudoración elevada, calor o sesiones prolongadas.',safety:'La necesidad depende del contexto. Revisar sodio y condiciones médicas que requieran control de electrolitos.'},
- {name:'Omega-3',evidence:'moderate',evidenceLabel:'Evidencia moderada',dose:'Individualizar',timing:'Con comida',purpose:'Puede complementar la dieta cuando el consumo de pescado graso es bajo; no es un suplemento específico de ganancia muscular.',safety:'Revisar especialmente si se usan anticoagulantes o existe indicación médica.'}
+ {name:'Omega-3',evidence:'moderate',evidenceLabel:'Evidencia moderada',dose:'Individualizar según EPA + DHA reales de la etiqueta',timing:'Con comida',purpose:'Puede complementar la dieta cuando el consumo de pescado graso es bajo; no es un suplemento específico de ganancia muscular.',safety:'Revisar especialmente si se usan anticoagulantes o existe indicación médica.'},
+ {name:'Magnesio bisglicinato',evidence:'limited',evidenceLabel:'Evidencia contextual',dose:'100–200 mg/día de magnesio elemental',timing:'Con la cena o 30–60 min antes de dormir',purpose:'Cubrir una ingesta insuficiente; el beneficio específico sobre el sueño no está garantizado.',safety:'La cantidad importante es el magnesio elemental, no el peso del bisglicinato. No superar 350 mg/día procedentes de suplementos sin indicación sanitaria. Puede interaccionar con algunos medicamentos.',rule:'magnesium',target:200,unit:'mg'},
+ {name:'Vitamina D3',evidence:'moderate',evidenceLabel:'Evidencia contextual',dose:'No calcular solo por peso',timing:'Con una comida que contenga grasa',purpose:'Corregir o prevenir una ingesta insuficiente cuando el contexto o una analítica lo justifiquen.',safety:'La recomendación general adulta es 600 UI (15 µg)/día y 800 UI (20 µg) en mayores de 70 años contando todas las fuentes; no usar dosis altas por temporada sin valoración. Límite superior adulto: 4.000 UI/día.',rule:'vitamin_d',unit:'IU'},
+ {name:'Calcio',evidence:'moderate',evidenceLabel:'Evidencia contextual',dose:'Solo completar el déficit de la alimentación',timing:'Con comida; dividir si supera 500 mg',purpose:'Completar una ingesta total insuficiente, priorizando alimentos.',safety:'No automatizar sin estimar calcio dietético. Tomar como máximo 500 mg de calcio elemental por toma y revisar medicación y antecedentes renales.',rule:'calcium',unit:'mg'},
+ {name:'Potasio',evidence:'limited',evidenceLabel:'Revisión sanitaria',dose:'No generar dosis automática',timing:'Priorizar alimentos',purpose:'Cubrir la ingesta mediante alimentación; las necesidades totales no equivalen a una dosis de cápsulas.',safety:'Bloqueado para propuesta automática: riesgo relevante con enfermedad renal y determinados medicamentos.',rule:'potassium',unit:'mg'}
 ];
 
 function suppEsc(v){return nutritionEsc(v)}
@@ -17239,6 +17253,66 @@ function suppEvidenceLabel(v){return v==='high'?'Evidencia alta':v==='moderate'?
 function suppFrequencyLabel(v){return ({daily:'Diario',training_days:'Días de entrenamiento',rest_days:'Días de descanso',custom:'Personalizado'})[v]||'Diario'}
 function suppTime(v){if(!v)return '';return String(v).slice(0,5)}
 function suppLibraryItem(name){return SUPPLEMENT_LIBRARY.find(x=>x.name.toLowerCase()===String(name||'').toLowerCase())||null}
+
+function supplementScreening(){return {
+ medication:!!document.getElementById('suppScreenMedication')?.checked,
+ renal:!!document.getElementById('suppScreenRenal')?.checked,
+ pregnancy:!!document.getElementById('suppScreenPregnancy')?.checked,
+ stimulants:!!document.getElementById('suppScreenStimulants')?.checked
+}}
+function supplementAge(birthDate){if(!birthDate)return null;const d=new Date(birthDate);if(Number.isNaN(d.getTime()))return null;const now=new Date();let n=now.getFullYear()-d.getFullYear();if(now<new Date(now.getFullYear(),d.getMonth(),d.getDate()))n--;return n>0?n:null}
+function supplementScientificProposal(lib){
+ const c=supplementClientContext,s=supplementScreening();
+ let dose=lib.dose,timing=lib.timing,target=lib.target||null,status='ready',reason='Propuesta orientativa: el entrenador debe revisarla antes de activar el plan.';
+ if(lib.rule==='creatine'){
+  dose='3–5 g/día (mantenimiento; no se calcula como 0,1 g/kg)';target=5;
+  if(s.renal){status='blocked';reason='No generar automáticamente: hay una alerta renal marcada.'}
+ }else if(lib.rule==='caffeine'){
+  target=c.weight?Math.min(200,Math.round(c.weight*3/5)*5):null;
+  dose=target?`${target} mg por toma (3 mg/kg, limitado a 200 mg)`:'Falta peso válido para calcular 3 mg/kg; máximo conservador por toma: 200 mg';
+  if(s.pregnancy||s.stimulants||s.medication){status='blocked';reason='Cafeína bloqueada para propuesta automática por el control previo. Requiere revisión individual.'}
+  else if(!c.weight){status='review';reason='Añade un peso actualizado antes de usar una pauta por kg.'}
+ }else if(lib.rule==='magnesium'){
+  target=200;dose='100–200 mg/día de magnesio elemental (inicio conservador)';
+  reason='No se calcula por peso. Comprobar cuánto magnesio elemental aporta cada cápsula; el beneficio para el sueño es contextual.';
+  if(s.renal||s.medication){status='blocked';reason='Magnesio bloqueado para propuesta automática por alerta renal o medicación.'}
+ }else if(lib.rule==='vitamin_d'){
+  target=c.age&&c.age>70?800:600;dose=`${target} UI/día (${target===800?'20':'15'} µg) como referencia total; individualizar con dieta, exposición solar y, cuando proceda, analítica`;
+  status='review';reason='No se pauta por peso ni únicamente por ser invierno. No superar 4.000 UI/día sin supervisión.';
+ }else if(lib.rule==='calcium'){
+  target=null;status='review';reason='Primero hay que estimar el calcio de la dieta. Solo se propone la diferencia y nunca más de 500 mg por toma.';
+ }else if(lib.rule==='potassium'){
+  target=null;status='blocked';reason='No se convierte la ingesta adecuada total en una dosis de cápsulas. Priorizar alimentos y valoración sanitaria si procede.';
+ }
+ return {dose,timing,target,unit:lib.unit||'',status,reason};
+}
+function supplementStatusLabel(status){return status==='blocked'?'⛔ Revisión obligatoria':status==='review'?'⚠️ Faltan datos / revisar':'✓ Propuesta calculada'}
+function updateSupplementProposal(box,overwrite=true){
+ const lib=suppLibraryItem(box?.querySelector('.supp-name')?.value);if(!box)return;
+ const card=box.querySelector('.supp-science-result');
+ if(!lib){if(card)card.innerHTML='Selecciona un suplemento de la biblioteca para calcular una propuesta.';return}
+ const p=supplementScientificProposal(lib);
+ if(overwrite){box.querySelector('.supp-dose').value=p.dose;box.querySelector('.supp-timing').value=p.timing;box.querySelector('.supp-purpose').value=lib.purpose;box.querySelector('.supp-safety-notes').value=lib.safety;box.querySelector('.supp-evidence-select').value=lib.evidence}
+ const strength=Number(box.querySelector('.supp-strength')?.value),strengthUnit=box.querySelector('.supp-strength-unit')?.value;
+ const servings=p.target&&strength>0&&strengthUnit===p.unit?Math.round(p.target/strength*100)/100:null;
+ if(card){card.dataset.status=p.status;card.innerHTML=`<b>${suppEsc(supplementStatusLabel(p.status))}</b><br>${suppEsc(p.reason)}${servings?`<br><b>Equivalencia del producto:</b> ${servings} cápsula${servings===1?'':'s'}/servicio para ${p.target} ${suppEsc(p.unit)}.`:''}`}
+ box.dataset.scienceStatus=p.status;
+}
+function refreshSupplementScience(overwrite=true){document.querySelectorAll('#suppEditorList .supp-editor-item').forEach(box=>updateSupplementProposal(box,overwrite))}
+async function loadSupplementClientContext(clientId,overwrite=true){
+ const box=document.getElementById('suppClientScience');supplementClientContext={clientId,weight:null,age:null,sex:'',source:''};
+ if(box)box.textContent='Cargando perfil del cliente…';
+ try{
+  const [a,d]=await Promise.all([
+   sb.from('client_onboarding_assessments').select('weight_kg,age_years,sex').eq('trainer_id',currentProfile.id).eq('client_id',clientId).maybeSingle(),
+   sb.from('client_details').select('current_weight_kg,sex,birth_date').eq('user_id',clientId).maybeSingle()
+  ]);
+  const weight=Number(a.data?.weight_kg||d.data?.current_weight_kg)||null,age=Number(a.data?.age_years)||supplementAge(d.data?.birth_date),sex=a.data?.sex||d.data?.sex||'';
+  supplementClientContext={clientId,weight,age,sex,source:a.data?.weight_kg?'evaluación inicial':d.data?.current_weight_kg?'perfil':'sin peso registrado'};
+  if(box)box.innerHTML=`<b>Perfil usado para calcular:</b> ${weight?`${weight} kg`:'peso pendiente'} · ${age?`${age} años`:'edad pendiente'} · ${suppEsc(sex||'sexo no indicado')}<br><span class="tiny">Peso: ${suppEsc(supplementClientContext.source)}. Confirma los controles previos antes de activar.</span>`;
+ }catch(error){console.error(error);if(box)box.textContent='No se pudo cargar el perfil. La pauta automática por peso queda pendiente.'}
+ refreshSupplementScience(overwrite);
+}
 
 function renderSupplementLibrary(){
  const box=document.getElementById('suppLibraryGrid');if(!box)return;
@@ -17271,6 +17345,8 @@ async function openSupplementBuilder(planId=null){
  document.getElementById('suppEditorList').innerHTML='';
  const sel=document.getElementById('suppClient');
  sel.innerHTML=clients.map(c=>`<option value="${c.id}">${suppEsc(c.full_name||c.email||'Cliente')}</option>`).join('');
+ document.getElementById('suppScienceList').innerHTML=SUPPLEMENT_LIBRARY.map(s=>`<option value="${suppEsc(s.name)}"></option>`).join('');
+ ['suppScreenMedication','suppScreenRenal','suppScreenPregnancy','suppScreenStimulants'].forEach(id=>{const el=document.getElementById(id);if(el)el.checked=false});
  if(activeTrainerClientId && [...sel.options].some(o=>o.value===activeTrainerClientId))sel.value=activeTrainerClientId;
  document.getElementById('suppPlanName').value='Plan de suplementación';
  document.getElementById('suppGoal').value='general';
@@ -17279,6 +17355,7 @@ async function openSupplementBuilder(planId=null){
  modal.classList.add('open');
  if(planId)await loadSupplementPlanEditor(planId);
  else addSupplementEditor();
+ await loadSupplementClientContext(sel.value,!planId);
 }
 function closeSupplementBuilder(){if(planningDraftBusy)return;document.getElementById('supplementBuilderModal')?.classList.remove('open');supplementEditingPlanId=null}
 
@@ -17305,8 +17382,10 @@ function addSupplementEditor(data={}){
  const evidence=data.evidence_level||suppLibraryItem(data.supplement_name)?.evidence||'moderate';
  box.innerHTML=`<div class="row"><b>Suplemento ${seq}</b><button class="btn ghost" type="button" onclick="this.closest('.supp-editor-item').remove()">Eliminar</button></div>
  <div class="supp-editor-grid" style="margin-top:10px">
-  <div class="field"><label>Suplemento</label><input class="supp-name" value="${suppEsc(data.supplement_name||'')}" placeholder="Ej. Creatina monohidrato" oninput="supplementEditorAutofill(this)"></div>
+  <div class="field"><label>Suplemento</label><input class="supp-name" list="suppScienceList" value="${suppEsc(data.supplement_name||'')}" placeholder="Ej. Creatina monohidrato" onchange="supplementEditorAutofill(this)"></div>
   <div class="field"><label>Cantidad / pauta</label><input class="supp-dose" value="${suppEsc(data.dose_text||'')}" placeholder="Ej. 3–5 g/día"></div>
+  <div class="field"><label>Ingrediente activo por cápsula/servicio</label><input class="supp-strength" type="number" min="0" step="any" placeholder="Ej. 100" oninput="updateSupplementProposal(this.closest('.supp-editor-item'),false)"></div>
+  <div class="field"><label>Unidad de la etiqueta</label><select class="supp-strength-unit" onchange="updateSupplementProposal(this.closest('.supp-editor-item'),false)"><option value="mg">mg</option><option value="g">g</option><option value="mcg">µg</option><option value="IU">UI</option></select></div>
   <div class="field"><label>Momento</label><input class="supp-timing" value="${suppEsc(data.timing||'')}" placeholder="Ej. Con desayuno / preentreno"></div>
   <div class="field"><label>Hora opcional</label><input class="supp-time" type="time" value="${suppEsc(suppTime(data.target_time))}"></div>
   <div class="field"><label>Frecuencia</label><select class="supp-frequency"><option value="daily">Diario</option><option value="training_days">Días de entrenamiento</option><option value="rest_days">Días de descanso</option><option value="custom">Personalizado</option></select></div>
@@ -17314,22 +17393,20 @@ function addSupplementEditor(data={}){
   <div class="field wide"><label>Objetivo / para qué</label><textarea class="supp-purpose" placeholder="Motivo de inclusión…">${suppEsc(data.purpose||'')}</textarea></div>
   <div class="field wide"><label>Precauciones</label><textarea class="supp-safety-notes" placeholder="Contraindicaciones, tolerancia, interacciones a revisar…">${suppEsc(data.safety_notes||'')}</textarea></div>
   <div class="field wide"><label>Notas del entrenador</label><textarea class="supp-trainer-notes" placeholder="Indicaciones adicionales…">${suppEsc(data.trainer_notes||'')}</textarea></div>
+  <div class="field wide supp-science-result">Selecciona un suplemento de la biblioteca para calcular una propuesta.</div>
  </div>`;
  box.querySelector('.supp-frequency').value=data.frequency||'daily';
  box.querySelector('.supp-evidence-select').value=evidence;
  const holder=document.getElementById('suppEditorList');
  holder.appendChild(box);
+ if(data.supplement_name)updateSupplementProposal(box,false);
  requestAnimationFrame(()=>box.scrollIntoView({behavior:'smooth',block:'nearest'}));
 }
 
 function supplementEditorAutofill(input){
  const box=input.closest('.supp-editor-item'),lib=suppLibraryItem(input.value);
  if(!box||!lib)return;
- if(!box.querySelector('.supp-dose').value)box.querySelector('.supp-dose').value=lib.dose;
- if(!box.querySelector('.supp-timing').value)box.querySelector('.supp-timing').value=lib.timing;
- if(!box.querySelector('.supp-purpose').value)box.querySelector('.supp-purpose').value=lib.purpose;
- if(!box.querySelector('.supp-safety-notes').value)box.querySelector('.supp-safety-notes').value=lib.safety;
- box.querySelector('.supp-evidence-select').value=lib.evidence;
+ updateSupplementProposal(box,true);
 }
 
 function generateSupplementTemplate(){
@@ -17354,7 +17431,8 @@ function collectSupplementEditors(){
   purpose:el.querySelector('.supp-purpose').value.trim()||null,
   evidence_level:el.querySelector('.supp-evidence-select').value,
   safety_notes:el.querySelector('.supp-safety-notes').value.trim()||null,
-  trainer_notes:el.querySelector('.supp-trainer-notes').value.trim()||null
+  trainer_notes:el.querySelector('.supp-trainer-notes').value.trim()||null,
+  science_status:el.dataset.scienceStatus||''
  })).filter(x=>x.supplement_name);
 }
 
@@ -17366,6 +17444,7 @@ async function saveSupplementPlan(activate=false){
  const items=collectSupplementEditors();
  if(!clientId){msg.textContent='Selecciona un cliente.';return}
  if(!items.length){msg.textContent='Añade al menos un suplemento.';return}
+ if(items.some(item=>item.science_status==='blocked')){msg.textContent='Hay una pauta bloqueada por el control de seguridad. Retírala o resuelve la alerta antes de activar el plan.';return}
  btn.disabled=true;btn.textContent='Guardando…';msg.textContent='';vicBeginDataMutation();
  try{
   const payload={trainer_id:currentProfile.id,client_id:clientId,name:document.getElementById('suppPlanName').value.trim()||'Plan de suplementación',goal:document.getElementById('suppGoal').value,status:'draft',notes:document.getElementById('suppPlanNotes').value.trim()||null};
