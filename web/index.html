@@ -2187,7 +2187,7 @@ input:not([type="checkbox"]):not([type="radio"]):focus,select:focus,textarea:foc
 }
 
 /* Daily client home and native emoji thumbnails */
-.client-day-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:8px 0 18px}
+.client-day-heading{display:none;align-items:center;justify-content:space-between;gap:12px;margin:8px 0 18px}
 .client-day-heading h2{font-size:30px;margin:0 0 4px}.client-day-heading p{margin:0;text-transform:capitalize}
 .client-day-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-bottom:18px}
 .client-day-grid .client-hero{margin:0;padding:22px;border-radius:22px;display:flex;flex-direction:column;align-items:flex-start;min-width:0}
@@ -2197,10 +2197,24 @@ input:not([type="checkbox"]):not([type="radio"]):focus,select:focus,textarea:foc
 .client-day-label{font-size:11px;font-weight:900;letter-spacing:.08em;color:#dfc27f;text-transform:uppercase}
 .client-day-card .muted{overflow-wrap:anywhere}.client-day-card [id=clientDaySupplementsMeta]{font-size:13px;line-height:1.7}
 .client-day-personal{border:1px solid #292929;border-radius:18px;padding:16px;margin-top:18px}.client-day-personal summary{font-weight:800;cursor:pointer}.client-day-personal .client-own-profile{margin:16px 0 0}
+.client-personal-hero{position:relative;display:flex;align-items:center;gap:14px;margin:0 0 18px;padding:16px 50px 16px 16px;border:1px solid rgba(216,173,74,.32);border-radius:22px;background:linear-gradient(135deg,rgba(216,173,74,.13),rgba(17,17,17,.96) 58%,rgba(239,36,52,.08));overflow:hidden}.client-personal-hero:after{content:"";position:absolute;right:-34px;top:-46px;width:120px;height:120px;border-radius:50%;background:rgba(216,173,74,.08);pointer-events:none}.client-home-avatar{position:relative;z-index:1;flex:0 0 70px;width:70px;height:70px;border-radius:50%;display:grid;place-items:center;overflow:hidden;border:3px solid #d8ad4a;background:#171717;color:#f2d785;font-size:22px;font-weight:950;box-shadow:0 7px 24px #0008}.client-home-avatar img{width:100%;height:100%;object-fit:cover}.client-personal-copy{position:relative;z-index:1;min-width:0;flex:1}.client-personal-copy .eyebrow{color:#d9b45c;font-size:10px;font-weight:950;letter-spacing:.1em;text-transform:uppercase}.client-personal-copy h1{margin:4px 0 3px;font-size:clamp(22px,6vw,31px);line-height:1.08;overflow-wrap:anywhere}.client-personal-goal{color:#aaa;font-size:13px;line-height:1.35;overflow-wrap:anywhere}.client-home-logout{position:absolute;z-index:2;right:10px;top:10px;width:34px;height:34px;padding:0;border-radius:50%;border:1px solid #3c3320;background:#17140d;color:#d9bd73;font-size:15px}.client-plan-intro{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;margin:4px 0 13px}.client-plan-intro h2{margin:0;font-size:25px}.client-plan-intro p{margin:4px 0 0;text-transform:capitalize}.client-priority-label{display:inline-flex;margin-bottom:8px;padding:5px 8px;border-radius:999px;background:#d8ad4a;color:#161107;font-size:9px;font-weight:950;letter-spacing:.06em;text-transform:uppercase}.client-secondary-title{margin:3px 0 11px;color:#c5a75f;font-size:12px;font-weight:950;letter-spacing:.08em;text-transform:uppercase}
+.client-motivation{margin:-5px 0 17px;padding:14px;border:1px solid #2c4638;border-radius:17px;background:linear-gradient(135deg,#0d2017,#10110f);box-shadow:0 10px 24px #0004}.client-motivation-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.client-motivation-message{font-size:14px;font-weight:850;line-height:1.35}.client-streak{flex-shrink:0;padding:5px 9px;border-radius:999px;border:1px solid #6b4c1c;background:#24180b;color:#ffc35c;font-size:11px;font-weight:950}.client-motivation-meta{margin-top:5px;color:#9eb3a7;font-size:11px}.client-motivation-bar{height:6px;margin-top:10px;border-radius:999px;background:#203129;overflow:hidden}.client-motivation-bar i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#24d17d,#d8ad4a);transition:width .25s ease}.client-support-copy{display:flex;align-items:flex-start;gap:7px;margin-top:10px;padding-top:9px;border-top:1px solid #284034;color:#a8bbaf;font-size:10px;line-height:1.4}
 .nutrition-food-thumb.native-food-icon{display:grid;place-items:center;font-size:29px;flex-shrink:0;color:initial;font-family:'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif}
 .exercise-thumb.placeholder{color:initial;font-family:'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif}
 #client_home [hidden]{display:none!important}
-@media(max-width:600px){.client-day-grid{grid-template-columns:1fr}.client-day-heading h2{font-size:27px}.client-day-card,.client-day-grid .client-hero{padding:18px}.client-day-grid .client-hero h2{font-size:24px}}
+@media(max-width:600px){
+ .client-day-grid{grid-template-columns:1fr;gap:10px;margin-bottom:14px}
+ .client-day-heading{display:none}
+ .client-personal-hero{padding:14px 48px 14px 14px;margin-bottom:14px;border-radius:19px}
+ .client-home-avatar{flex-basis:62px;width:62px;height:62px}
+ .client-personal-copy h1{font-size:23px}
+ .client-plan-intro{align-items:center}.client-plan-intro h2{font-size:22px}.client-plan-intro .btn{padding:9px 10px;font-size:11px}
+ .client-day-card,.client-day-grid .client-hero{padding:15px 16px;border-radius:17px;gap:7px}
+ .client-day-grid .client-hero h2,.client-day-card h3{font-size:20px;margin:3px 0}
+ .client-day-card p,.client-day-grid .client-hero p{font-size:13px;line-height:1.4;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+ .client-day-card [id=clientDaySupplementsMeta]{max-height:44px;overflow:hidden;font-size:12px;line-height:1.45}
+ .client-day-card .btn,.client-day-grid .client-hero .btn{min-height:42px;width:100%;margin-top:5px;padding:10px 12px;text-align:center;justify-content:center;font-size:13px}
+}
 
 
 #shareRoutineModal input[type="search"],#shareRoutineModal select{min-height:44px;padding:10px 12px;border:1px solid #675321;border-radius:10px;background:#111;color:#f5f0df;font:inherit;font-size:16px;box-sizing:border-box}#shareRoutineModal input[type="checkbox"]{accent-color:#d2ad52}#shareRoutineSave{background:linear-gradient(135deg,#e0c472,#b68a2e);border-color:#dbc16d;color:#151108;min-height:44px}#shareRoutineModal .row h2{font-size:24px}
@@ -3520,14 +3534,17 @@ input:not([type="checkbox"]):not([type="radio"]):focus,select:focus,textarea:foc
 
 <section id="client_home" class="section">
   <div class="client-home-wrap">
-    <div class="header"><div><span class="role-chip">CLIENTE</span><h1 id="clientWelcome" style="margin-top:8px">Hola 👋</h1><div class="muted">Tu entrenamiento, nutrición y progreso.</div></div><button class="logout-btn" onclick="logoutUser()">Cerrar sesión</button></div>
+    <div class="client-personal-hero"><div id="clientHomeAvatar" class="client-home-avatar">—</div><div class="client-personal-copy"><div class="eyebrow">Tu espacio VICBANGFIT</div><h1 id="clientWelcome">Hola 👋</h1><div id="clientHomeGoal" class="client-personal-goal">Tu entrenamiento, nutrición y progreso.</div></div><button class="client-home-logout" type="button" onclick="logoutUser()" aria-label="Cerrar sesión" title="Cerrar sesión">↪</button></div>
+    <div class="client-motivation"><div class="client-motivation-head"><div id="clientMotivationMessage" class="client-motivation-message">Tu plan está preparado para acompañarte hoy.</div><div id="clientMotivationStreak" class="client-streak">🔥 Tu constancia</div></div><div id="clientMotivationMeta" class="client-motivation-meta">Cargando tus avances de hoy…</div><div class="client-motivation-bar"><i id="clientMotivationBar" style="width:8%"></i></div><div class="client-support-copy"><span>🛡️</span><span>Hazlo a tu ritmo. Cada registro ayuda a tu entrenador a personalizar y ajustar mejor tu plan.</span></div></div>
     <div class="client-day-heading"><div><h2>Mi día</h2><p id="clientDayDate" class="muted">Tu planificación de hoy</p></div><button class="btn ghost" type="button" onclick="loadClientDay()">↻ Actualizar</button></div>
+    <div class="client-plan-intro"><div><span class="client-priority-label">Lo importante ahora</span><h2>Tu plan de hoy</h2><p id="clientDayDateMobile" class="muted">Tu planificación de hoy</p></div><button class="btn ghost" type="button" onclick="loadClientDay()">↻ Actualizar</button></div>
     <div id="clientDayPlanning" class="client-day-grid">
     <div class="client-hero" data-client-service="training"><div class="muted tiny">🏋️ Entrenamiento</div><h2 id="clientHeroTitle">Cargando entrenamiento…</h2><p class="muted" id="clientHeroMeta">Buscando tu rutina activa.</p><button id="clientHeroBtn" class="btn" onclick="showPage('client_workout')">Ver mi entrenamiento →</button></div>
       <div class="client-day-card" data-client-service="nutrition"><span class="client-day-label">🥗 Nutrición</span><h3 id="clientDayNutritionTitle">Tu dieta diaria</h3><p id="clientDayNutritionMeta" class="muted">Cargando tu planificación…</p><button class="btn dark" type="button" onclick="showPage('client_nutrition')">Ver mis comidas →</button></div>
       <div id="clientDaySupplementsCard" class="client-day-card" data-client-service="supplements" hidden><span class="client-day-label">💊 Suplementación</span><h3>Tu pauta</h3><div id="clientDaySupplementsMeta" class="muted"></div><button class="btn dark" type="button" onclick="showPage('client_nutrition')">Ver pauta y registrar tomas →</button></div>
       <div class="client-day-card" data-client-service="nutrition"><span class="client-day-label">💧 Hidratación</span><h3 id="clientDayWaterTarget">Cargando pauta…</h3><p id="clientDayWaterMeta" class="muted">Cantidad indicada por tu entrenador.</p><button class="btn dark" type="button" onclick="showPage('client_nutrition')">Ver nutrición e hidratación →</button></div>
     </div>
+    <div class="client-secondary-title">Seguimiento rápido</div>
     <div class="client-day-grid">
       <div class="client-day-card"><span class="client-day-label">🚶 Pasos</span><h3 id="clientDayStepsTitle">Pasos de hoy</h3><p id="clientDayStepsMeta" class="muted">Cargando tu objetivo…</p><button class="btn dark" type="button" onclick="openClientDaySteps()">Ver pasos y sincronizar →</button></div>
       <div class="client-day-card"><span class="client-day-label">📸 Check-in</span><h3 id="clientHomeCheckin">Cargando…</h3><p id="clientHomeCheckinMeta" class="muted">Consultando tu próxima revisión.</p><button class="btn dark" type="button" onclick="showPage('client_checkin')">Ver mi check-in →</button></div>
@@ -5041,6 +5058,7 @@ async function enterApp(user){
  if(!detailsError && details?.current_weight_kg){
   document.getElementById('myWeight').textContent=details.current_weight_kg+' kg';
  }
+ const homeGoal=document.getElementById('clientHomeGoal');if(homeGoal)homeGoal.textContent=details?.goal?`Objetivo: ${details.goal}`:'Tu entrenamiento, nutrición y progreso.';
  await refreshClientPlanningAccess();
  // The daily home refreshes the current routine after service access has loaded.
  await loadClientWorkoutStats();
@@ -5180,6 +5198,7 @@ async function loadClientOwnAvatar(force=false){
   if(force && path)profileAvatarSignedCache.delete(path);
   const url=path?await profileAvatarSignedUrl(path):'';
   applyProfileAvatar(el,url,currentProfile.full_name||'Cliente');
+  applyProfileAvatar(document.getElementById('clientHomeAvatar'),url,currentProfile.full_name||'Cliente');
   if(removeBtn)removeBtn.style.display=path?'':'none';
 }
 
@@ -6862,17 +6881,37 @@ async function loadClientDayPlans(token,clientId){
 async function loadClientDay(){
  if(currentProfile?.role!=='client')return;
  const token=++clientDayLoadToken,clientId=currentProfile.id;
- clientDaySet('clientDayDate',new Date().toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'}));
+ const dayLabel=new Date().toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'});clientDaySet('clientDayDate',dayLabel);clientDaySet('clientDayDateMobile',dayLabel);
  applyClientServiceVisibility();
  const allowed=clientPlanningAccessAllowed!==false;
  document.getElementById('clientDayPlanning').hidden=!allowed;
- const tasks=[loadClientSteps(),loadClientCheckinStatus()];
+ const tasks=[loadClientSteps(),loadClientCheckinStatus(),loadClientMotivation(clientId)];
  if(allowed){
   tasks.push(loadClientDayPlans(token,clientId));
   if(clientServiceEnabled('training')){clientDaySet('clientHeroTitle','Cargando tu entrenamiento…');clientDaySet('clientHeroMeta','Consultando tu rutina actual.');const button=document.getElementById('clientHeroBtn');button.disabled=true;tasks.push(loadClientRoutines().finally(()=>{if(token===clientDayLoadToken)button.disabled=false}))}
   if(clientServiceEnabled('nutrition'))tasks.push(loadClientWater());
  }
  await Promise.allSettled(tasks);
+}
+function clientMotivationDate(value){const d=new Date(value);return Number.isNaN(d.getTime())?'':nutritionDateISO(d)}
+async function loadClientMotivation(clientId){
+ const msg=document.getElementById('clientMotivationMessage'),meta=document.getElementById('clientMotivationMeta'),streakEl=document.getElementById('clientMotivationStreak'),bar=document.getElementById('clientMotivationBar');if(!msg||!meta||!streakEl||!bar)return;
+ try{
+  const since=new Date();since.setDate(since.getDate()-14);since.setHours(0,0,0,0);const today=nutritionToday();
+  const [workouts,meals]=await Promise.all([
+   sb.from('workout_sessions').select('completed_at').eq('client_id',clientId).not('completed_at','is',null).gte('completed_at',since.toISOString()),
+   sb.from('nutrition_meal_logs').select('log_date,completed_at').eq('client_id',clientId).eq('completed',true).gte('log_date',nutritionDateISO(since))
+  ]);
+  if(workouts.error||meals.error)throw(workouts.error||meals.error);
+  const workoutRows=workouts.data||[],mealRows=meals.data||[];
+  const workoutsToday=workoutRows.filter(x=>clientMotivationDate(x.completed_at)===today).length,mealsToday=mealRows.filter(x=>x.log_date===today).length,actions=workoutsToday+mealsToday;
+  const activeDays=new Set([...workoutRows.map(x=>clientMotivationDate(x.completed_at)),...mealRows.map(x=>x.log_date)].filter(Boolean));
+  let cursor=new Date(),streak=0;if(!activeDays.has(nutritionDateISO(cursor)))cursor.setDate(cursor.getDate()-1);
+  while(activeDays.has(nutritionDateISO(cursor))){streak++;cursor.setDate(cursor.getDate()-1)}
+  msg.textContent=actions===0?'Tu plan está preparado para ti. Empieza cuando estés listo.':workoutsToday?'¡Entrenamiento completado! Tu constancia está dando forma al resultado.':actions>=3?'¡Gran trabajo! Estás avanzando según tu planificación.':'Buen comienzo. Tu siguiente acción te acerca un poco más al objetivo.';
+  meta.textContent=actions?`${actions} ${actions===1?'acción completada':'acciones completadas'} hoy${mealsToday?` · ${mealsToday} comidas`:''}${workoutsToday?` · ${workoutsToday} entreno${workoutsToday===1?'':'s'}`:''}`:'Ve a tu ritmo: empieza por la acción que te resulte más sencilla.';
+  streakEl.textContent=`🔥 ${streak} ${streak===1?'día':'días'}`;bar.style.width=`${Math.min(100,Math.max(8,actions*20))}%`;
+ }catch(error){console.error(error);msg.textContent='Hoy tienes una nueva oportunidad para avanzar.';meta.textContent='Completa tu siguiente acción y sigue sumando.';streakEl.textContent='🔥 Tu racha';bar.style.width='8%'}
 }
 function openClientDaySteps(){document.getElementById('clientStepsCard')?.scrollIntoView({behavior:'smooth',block:'start'})}
 // END CLIENT MY DAY
