@@ -22,14 +22,14 @@ for(const level of ['beginner','intermediate','advanced']){
 }
 assert.equal((html.match(/id="routineAutoLevel"/g)||[]).length,1);
 assert.ok(html.indexOf('id="routineAutoLevel"')<html.indexOf('id="routineSystemBox"'));
-assert.ok(html.includes("routineReorganizeCurrentExercises(split,level,customLimits)"));
+assert.ok(html.includes("routineReorganizeCurrentExercises(split,level,customLimits,prescription,priorities,volumeProfile,exerciseStyle)"));
 assert.ok(html.includes("const limit=enforceCustomLimits?smartCustomExerciseSlots(muscle,split,level):Number.POSITIVE_INFINITY"));
 assert.ok(html.includes("ejercicios sobrantes retirados"));
 assert.ok(html.includes("const customLimits=system==='custom'"));
 console.log('PASS: all levels and profiles, exact weekly totals across sessions, editable priorities, prominent level selector.');
 // Exercise selection must never fall back to complex lifts for a beginner.
 const selection=html.slice(html.indexOf('const smartExercisePriority='),html.indexOf('async function smartPlanToRoutineBuilder'));
-vm.runInContext("const smartNorm=s=>String(s||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase();let routineExerciseLibrary=[];"+selection,ctx);
+vm.runInContext("const smartNorm=s=>String(s||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase();var smartCanonicalMuscle=v=>{const n=smartNorm(v);return n.includes('pectoral')||n.includes('pecho')?'Pecho':n.includes('espalda')?'Espalda':n.includes('hombro')||n.includes('deltoide')?'Hombros':n.includes('cuadriceps')?'Cuádriceps':n.includes('femoral')?'Femoral':n.includes('gluteo')?'Glúteos':n.includes('biceps')?'Bíceps':n.includes('triceps')?'Tríceps':n.includes('gemelo')?'Gemelos':n.includes('aductor')||n.includes('aduccion')?'Aductores':n.includes('abdom')?'Abdominales':null};var smartExerciseCanonicalMuscle=e=>smartCanonicalMuscle(e?.muscle_group)||smartCanonicalMuscle(e?.name);let routineExerciseLibrary=[];"+selection,ctx);
 const run=s=>vm.runInContext(s,ctx);
 run(`routineExerciseLibrary=[
  {id:'rdl',name:'Peso muerto rumano',muscle_group:'Femoral',equipment:'Barra'},
@@ -163,7 +163,7 @@ assert.equal(run("smartCustomExerciseSlots('Pecho',mandatorySplit,'advanced')"),
 assert.equal(run("smartCustomSessionSeries('Pecho',mandatorySplit[0],mandatorySplit,[],'advanced')"),15);
 const mandatoryRows=run("mandatorySplit.map(day=>smartBuildDayExercises(day,mandatorySplit,'advanced',smartPrescription('muscle','advanced'),90,[],'male','standard',true))");
 assert.equal(mandatoryRows[0].filter(x=>x.exercise_id.startsWith('chest')).length,5);
-assert.deepEqual(mandatoryRows[0].slice(0,5).map(x=>x.exercise_id),['chest0','chest1','chest2','chest3','chest4']);
+assert.deepEqual(Array.from(mandatoryRows[0].slice(0,5),x=>x.exercise_id),['chest0','chest1','chest2','chest3','chest4']);
 assert.ok(mandatoryRows[0].some(x=>x.exercise_id.startsWith('tri')));
 assert.ok(mandatoryRows[1].some(x=>x.exercise_id==='quad1'));
 assert.ok(mandatoryRows[1].some(x=>x.exercise_id==='add1'));
