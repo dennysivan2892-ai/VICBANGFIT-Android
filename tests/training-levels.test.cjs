@@ -107,6 +107,8 @@ assert.equal(custom.filter(d=>d.muscles.includes('Femoral')).length,1);
 assert.equal(custom.filter(d=>d.muscles.includes('Cuádriceps')).length,1);
 const noSeparator=run("smartSplit(2,'custom',[],'male',2,'Día 1: Pecho Tríceps\\nDía 2: Espalda Bíceps')");
 assert.deepEqual(Array.from(noSeparator.map(d=>d.name)),['Pecho + Tríceps','Espalda + Bíceps']);
+const aliases=run("smartSplit(3,'custom',[],'male',2,'Día 1: Tríceps Pectoral\\nDía 2: Deltoides anterior Femoral\\nDía 3: Torso')");
+assert.deepEqual(Array.from(aliases.map(d=>d.name)),['Tríceps + Pecho','Hombros + Femoral','Pecho + Espalda + Hombros + Bíceps + Tríceps']);
 assert.ok(html.includes("if(!candidates.length&&enforceCustomLimits)"));
 // Explicit priorities override the general frequency without multiplying weekly sets.
 for(const frequency of [1,2,3]){
@@ -127,6 +129,8 @@ assert.equal(run("smartFindExerciseByMuscle('Pecho',new Set(),'advanced',5,'incl
 assert.equal(run("smartFindExerciseByMuscle('Espalda',new Set(),'advanced',1,'incline_pulldown',0).id"),'pull');
 assert.equal(run("smartFindExerciseByMuscle('Pecho',new Set(['incline','machine']),'advanced',1,'incline_pulldown')"),null);
 assert.equal(run("smartFindExerciseByMuscle('Pecho',new Set(),'beginner',1,'incline_pulldown').id"),'machine');
+run("routineExerciseLibrary=[{id:'lateral',name:'Elevaciones laterales',muscle_group:'Deltoides lateral',equipment:'Mancuernas'}]");
+assert.equal(run("smartFindExerciseByMuscle('Hombros',new Set(),'advanced').id"),'lateral');
 console.log('PASS: balanced five-day F2 across every muscle, useful session lengths, exercise based weekly totals, global frequency and separate exercise style.');
 
 // Full libraries generate distinct four/two exercises on BOTH F2 days for every profile.
