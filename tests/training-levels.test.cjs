@@ -29,7 +29,7 @@ assert.ok(html.includes("const customLimits=system==='custom'"));
 console.log('PASS: all levels and profiles, exact weekly totals across sessions, editable priorities, prominent level selector.');
 // Exercise selection must never fall back to complex lifts for a beginner.
 const selection=html.slice(html.indexOf('const smartExercisePriority='),html.indexOf('async function smartPlanToRoutineBuilder'));
-vm.runInContext("const smartNorm=s=>String(s||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase();var smartCanonicalMuscle=v=>{const n=smartNorm(v);return n.includes('pectoral')||n.includes('pecho')?'Pecho':n.includes('espalda')?'Espalda':n.includes('hombro')||n.includes('deltoide')?'Hombros':n.includes('cuadriceps')?'Cuádriceps':n.includes('femoral')?'Femoral':n.includes('gluteo')?'Glúteos':n.includes('biceps')?'Bíceps':n.includes('triceps')?'Tríceps':n.includes('gemelo')?'Gemelos':n.includes('aductor')||n.includes('aduccion')?'Aductores':n.includes('abdom')?'Abdominales':null};var smartExerciseCanonicalMuscle=e=>smartCanonicalMuscle(e?.muscle_group)||smartCanonicalMuscle(e?.name);let routineExerciseLibrary=[];"+selection,ctx);
+vm.runInContext("const smartNorm=s=>String(s||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase();var smartCanonicalMuscle=v=>{const n=smartNorm(v);return n.includes('pectoral')||n.includes('pecho')?'Pecho':n.includes('espalda')?'Espalda':n.includes('hombro')||n.includes('deltoide')?'Hombros':n.includes('cuadriceps')?'Cuádriceps':n.includes('femoral')?'Femoral':n.includes('gluteo')?'Glúteos':n.includes('biceps')?'Bíceps':n.includes('triceps')?'Tríceps':n.includes('gemelo')?'Gemelos':n.includes('aductor')||n.includes('aduccion')?'Aductores':n.includes('abdom')?'Abdominales':null};var smartExerciseCanonicalMuscle=e=>{const n=smartCanonicalMuscle(e?.name),g=smartCanonicalMuscle(e?.muscle_group);return ['Abductores','Aductores','Gemelos','Abdominales'].includes(n)?n:g||n};let routineExerciseLibrary=[];"+selection,ctx);
 const run=s=>vm.runInContext(s,ctx);
 run(`routineExerciseLibrary=[
  {id:'rdl',name:'Peso muerto rumano',muscle_group:'Femoral',equipment:'Barra'},
@@ -169,3 +169,28 @@ assert.ok(mandatoryRows[1].some(x=>x.exercise_id==='quad1'));
 assert.ok(mandatoryRows[1].some(x=>x.exercise_id==='add1'));
 assert.ok(mandatoryRows[1].some(x=>x.exercise_id==='calf1'));
 console.log('PASS: custom F1 keeps every requested muscle, exact order and five advanced exercises for large muscles.');
+
+run(`routineExerciseLibrary=[
+ {id:'chest',name:'Press inclinado',muscle_group:'Pecho',equipment:'Máquina'},
+ {id:'tri',name:'Extensión de tríceps',muscle_group:'Brazos',equipment:'Polea'},
+ {id:'quad',name:'Prensa',muscle_group:'Cuádriceps',equipment:'Máquina'},
+ {id:'abductor',name:'Abducción de cadera',muscle_group:'Glúteos',equipment:'Máquina'},
+ {id:'calf',name:'Elevación de gemelos',muscle_group:'Pierna',equipment:'Máquina'},
+ {id:'back',name:'Jalón al pecho',muscle_group:'Espalda',equipment:'Polea'},
+ {id:'biceps',name:'Curl de bíceps',muscle_group:'Brazos',equipment:'Polea'},
+ {id:'shoulder',name:'Elevación lateral',muscle_group:'Deltoides lateral',equipment:'Mancuernas'},
+ {id:'femoral',name:'Curl femoral',muscle_group:'Femoral',equipment:'Máquina'},
+ {id:'abs',name:'Crunch abdominal',muscle_group:'General',equipment:'Máquina'}
+];`);
+const exactFive=run("smartSplit(5,'custom',[],'male',2,'Dia 1 Pecho y Tríceps\\nDia 2 Cuádriceps Abductores y Gemelos\\nDia 3 Espalda y Bíceps\\nDia 4 Hombro y Femoral\\nDia 5 Pecho y Abdomen')");
+assert.deepEqual(Array.from(exactFive,d=>d.name),['Pecho + Tríceps','Cuádriceps + Abductores + Gemelos','Espalda + Bíceps','Hombros + Femoral','Pecho + Abdominales']);
+ctx.exactFive=exactFive;
+const exactRows=run("exactFive.map(day=>smartBuildDayExercises(day,exactFive,'advanced',smartPrescription('muscle','advanced'),90,[],'male','standard',true))");
+ctx.exactRows=exactRows;
+assert.deepEqual(Array.from(run("exactFive.flatMap((day,i)=>smartMissingCustomMuscles(day,exactRows[i]))")),[]);
+for(let i=0;i<exactFive.length;i++){
+ const actual=Array.from(exactRows[i],row=>run(`smartExerciseCanonicalMuscle(routineExerciseLibrary.find(e=>e.id==='${row.exercise_id}'))`));
+ const requested=Array.from(exactFive[i].muscles);
+ assert.ok(requested.every(m=>actual.includes(m)),`day ${i+1}: ${requested} vs ${actual}`);
+}
+console.log('PASS: exact Paul five-day text includes every requested muscle, including abductors, triceps and abdomen.');
