@@ -4238,7 +4238,7 @@ input:not([type="checkbox"]):not([type="radio"]):focus,select:focus,textarea:foc
       <div class="routine-system-grid">
         <div class="field"><label>Días</label><select id="routineAutoDays"><option value="1">1 día</option><option value="2">2 días</option><option value="3">3 días</option><option value="4" selected>4 días</option><option value="5">5 días</option><option value="6">6 días</option></select></div>
         <div class="field"><label>Sistema</label><select id="routineAutoSystem" onchange="routineToggleCustomSplit()"><option value="recommended">Recomendado</option><option value="fullbody">Full Body</option><option value="upper_lower">Torso / Pierna</option><option value="ppl">Push / Pull / Legs</option><option value="antagonist">Grupos antagonistas</option><option value="bodypart">División por músculos</option><option value="specialization">Especialización muscular</option><option value="custom">Distribución personalizada</option></select></div>
-        <div id="routineCustomSplitField" class="field wide" style="display:none"><label>Distribución personalizada por día</label><textarea id="routineCustomSplit" rows="5" placeholder="Día 1: Pecho + Bíceps&#10;Día 2: Cuádriceps&#10;Día 3: Espalda + Femoral&#10;Día 4: Glúteos + Hombros"></textarea><div class="muted tiny">Escribe una línea por día. Puedes combinar Pecho, Espalda, Hombros, Bíceps, Tríceps, Cuádriceps, Femoral, Glúteos, Gemelos, Aductores y Abdominales.</div></div>
+        <div id="routineCustomSplitField" class="field wide" style="display:none"><label>Distribución personalizada por día</label><textarea id="routineCustomSplit" rows="5" placeholder="Día 1: Pecho + Bíceps&#10;Día 2: Cuádriceps&#10;Día 3: Espalda + Femoral&#10;Día 4: Glúteos + Hombros"></textarea><div class="muted tiny">Escribe una línea por día. Puedes poner «Pecho + Tríceps» o simplemente «Pecho Tríceps». Solo se incluirán los músculos escritos en cada día.</div></div>
         <div class="field"><label>Distribución muscular</label><select id="routineAutoVolumeProfile" onchange="routineUpdateVolumeProfileCopy()"><option value="male">Equilibrado</option><option value="female_lower">Prioridad pierna y glúteos</option><option value="female_balanced">Equilibrado · mismos ejercicios</option></select></div>
         <div class="field"><label>Frecuencia de todos los grupos</label><select id="routineAutoFrequency"><option value="1">1 día por semana</option><option value="2" selected>2 días por semana</option><option value="3">3 días por semana</option></select></div>
         <div class="field"><label>Selección de ejercicios</label><select id="routineAutoExerciseStyle"><option value="standard">General</option><option value="incline_pulldown">Inclinados, máquinas y jalones</option></select></div>
@@ -7470,6 +7470,7 @@ function routineReorganizeCurrentExercises(split,level='advanced',enforceCustomL
   const exercise=libraryById.get(exerciseId);
   const muscle=exercise?.muscle_group||'';
   let candidates=split.map((day,index)=>day.muscles.some(m=>smartNorm(m)===smartNorm(muscle))?index:-1).filter(index=>index>=0);
+  if(!candidates.length&&enforceCustomLimits){omitted.push(exercise?.name||'Ejercicio sin identificar');continue}
   if(!candidates.length)candidates=split.map((_,index)=>index);
   const limit=enforceCustomLimits?smartLevelExerciseSlots(muscle,level):Number.POSITIVE_INFINITY;
   candidates=candidates.filter(index=>(muscleLoads[index].get(muscle)||0)<limit&&!exerciseIds[index].has(exerciseId));
@@ -13237,8 +13238,11 @@ function smartCustomSplit(text,days){
  const canonical=new Map(allowed.map(m=>[smartNorm(m),m]));
  return String(text||'').split(/\n+/).map((line,i)=>{
   const raw=line.replace(/^\s*(?:día\s*)?\d+\s*[:.\-]?\s*/i,'').trim();
-  const muscles=raw.split(/\s*(?:\+|,|\/|\by\b)\s*/i).map(x=>canonical.get(smartNorm(x))).filter(Boolean);
-  return muscles.length?{day:i+1,name:muscles.join(' + '),muscles:[...new Set(muscles)]}:null;
+  const delimited=raw.split(/\s*(?:\+|,|\/|\by\b)\s*/i).map(x=>canonical.get(smartNorm(x))).filter(Boolean);
+  const normalized=smartNorm(raw);
+  const mentioned=allowed.filter(m=>normalized.includes(smartNorm(m)));
+  const muscles=[...new Set([...delimited,...mentioned])];
+  return muscles.length?{day:i+1,name:muscles.join(' + '),muscles}:null;
  }).filter(Boolean).slice(0,smartClamp(Number(days)||1,1,6));
 }
 function smartSplit(days,system='recommended',priorities=[],volumeProfile='male',frequency=2,customText=''){
