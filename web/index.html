@@ -7460,18 +7460,24 @@ function routineBuilderPriorities(){
   {muscle:document.getElementById('routineAutoPriorityTwo')?.value||'',frequency:Number(document.getElementById('routineAutoFrequencyTwo')?.value)||2,bonus:Number(document.getElementById('routineAutoBonusTwo')?.value)||1}
  ].filter(x=>x.muscle).filter((x,i,a)=>a.findIndex(y=>y.muscle===x.muscle)===i);
 }
-function routineReorganizeCurrentExercises(split){
+function routineReorganizeCurrentExercises(split,level='advanced'){
  const rows=[...document.querySelectorAll('#routineDays .routine-exercise-row')];
- if(!rows.length)return false;
+ if(!rows.length)return {changed:false,omitted:[]};
  const libraryById=new Map(routineExerciseLibrary.map(ex=>[String(ex.id),ex]));
- const assignments=split.map(()=>[]),muscleLoads=split.map(()=>new Map());
+ const assignments=split.map(()=>[]),muscleLoads=split.map(()=>new Map()),exerciseIds=split.map(()=>new Set()),omitted=[];
  for(const row of rows){
-  const exercise=libraryById.get(String(row.querySelector('.re-exercise')?.value||''));
+  const exerciseId=String(row.querySelector('.re-exercise')?.value||'');
+  const exercise=libraryById.get(exerciseId);
   const muscle=exercise?.muscle_group||'';
   let candidates=split.map((day,index)=>day.muscles.some(m=>smartNorm(m)===smartNorm(muscle))?index:-1).filter(index=>index>=0);
   if(!candidates.length)candidates=split.map((_,index)=>index);
+  const limit=smartLevelExerciseSlots(muscle,level);
+  candidates=candidates.filter(index=>(muscleLoads[index].get(muscle)||0)<limit&&!exerciseIds[index].has(exerciseId));
+  if(!candidates.length){omitted.push(exercise?.name||'Ejercicio sin identificar');continue}
   const target=candidates.sort((a,b)=>(muscleLoads[a].get(muscle)||0)-(muscleLoads[b].get(muscle)||0)||assignments[a].length-assignments[b].length||a-b)[0];
-  assignments[target].push(row);muscleLoads[target].set(muscle,(muscleLoads[target].get(muscle)||0)+1);
+  assignments[target].push(row);
+  muscleLoads[target].set(muscle,(muscleLoads[target].get(muscle)||0)+1);
+  exerciseIds[target].add(exerciseId);
  }
  const wrap=document.getElementById('routineDays');wrap.innerHTML='';routineDayCounter=0;
  split.forEach((day,index)=>{
@@ -7484,7 +7490,7 @@ function routineReorganizeCurrentExercises(split){
   assignments[index].forEach(row=>container.appendChild(row));
   refreshRoutineExerciseOrder(container);
  });
- return true;
+ return {changed:true,omitted};
 }
 function generateRoutineStructureFromBuilder(){
  if(currentProfile?.role!=='trainer')return;
@@ -7503,11 +7509,12 @@ function generateRoutineStructureFromBuilder(){
  const split=smartSplit(days,system,priorities,volumeProfile,frequency,customSplit);
  if(system==='custom'&&!split.length){setAuthMessage('routineMsg','Añade al menos un grupo muscular válido en la distribución personalizada.');return}
  if(existing>0&&applyMode==='reorganize'){
-  if(!confirm('Se conservarán todos los ejercicios y sus ajustes, pero se redistribuirán entre los nuevos días. ¿Continuar?'))return;
-  routineReorganizeCurrentExercises(split);
+  if(!confirm('Se redistribuirán los ejercicios entre los nuevos días. Si un músculo supera el máximo permitido por sesión, los ejercicios sobrantes se retirarán de la propuesta antes de guardar. ¿Continuar?'))return;
+  const result=routineReorganizeCurrentExercises(split,level);
   smartRenderVolumeSummary(split,priorities,volumeProfile,level,exerciseStyle);
-  setAuthMessage('routineMsg','Rutina actual reorganizada. Se conservaron ejercicios, series, repeticiones, RIR, descansos y técnicas. Revisa la distribución antes de guardar.');
-  toast('Rutina actual reorganizada ✓');return;
+  const omitted=result.omitted.length?` Se retiraron ${result.omitted.length} ejercicios sobrantes para respetar el máximo por músculo y sesión: ${result.omitted.join(', ')}.`:'';
+  setAuthMessage('routineMsg',`Rutina actual reorganizada. Se conservaron los ajustes de los ejercicios incluidos.${omitted} Revisa la distribución antes de guardar.`);
+  toast(result.omitted.length?`Rutina reorganizada · ${result.omitted.length} ejercicios sobrantes retirados`:'Rutina actual reorganizada ✓');return;
  }
  if(existing>0&&!confirm('Se eliminará la estructura actual del editor y se generará una rutina nueva. ¿Continuar?'))return;
  routineDayCounter=0;document.getElementById('routineDays').innerHTML='';
