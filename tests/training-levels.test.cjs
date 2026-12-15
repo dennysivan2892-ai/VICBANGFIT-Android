@@ -88,12 +88,19 @@ const explicitFive={
  upper_lower:['Torso A','Pierna A','Torso B','Pierna B','Torso A 2'],
  ppl:['Empuje','Tirón','Pierna','Empuje 2','Tirón 2'],
  fullbody:['Full Body A','Full Body B','Full Body C','Full Body A 2','Full Body B 2'],
+ antagonist:['Pecho + bíceps','Espalda + tríceps','Cuádriceps + femoral','Hombros + glúteos','Pecho + espalda'],
  bodypart:['Pecho + tríceps','Espalda + bíceps','Pierna completa','Hombros + abdomen','Torso mixto']
 };
 for(const [system,names] of Object.entries(explicitFive)){
  ctx.system=system;
  assert.deepEqual(Array.from(run("smartSplit(5,system,[],'female_balanced',2)").map(d=>d.name)),names,system);
 }
+// A custom split is literal: the number of appearances is the chosen frequency.
+const custom=run("smartSplit(4,'custom',[],'male',2,'Día 1: Pecho + Bíceps\\nDía 2: Cuádriceps\\nDía 3: Espalda + Femoral\\nDía 4: Pecho + Glúteos')");
+assert.deepEqual(Array.from(custom.map(d=>d.name)),['Pecho + Bíceps','Cuádriceps','Espalda + Femoral','Pecho + Glúteos']);
+assert.equal(custom.filter(d=>d.muscles.includes('Pecho')).length,2);
+assert.equal(custom.filter(d=>d.muscles.includes('Femoral')).length,1);
+assert.equal(custom.filter(d=>d.muscles.includes('Cuádriceps')).length,1);
 // Explicit priorities override the general frequency without multiplying weekly sets.
 for(const frequency of [1,2,3]){
  ctx.frequency=frequency;
