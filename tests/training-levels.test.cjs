@@ -23,7 +23,7 @@ for(const level of ['beginner','intermediate','advanced']){
 assert.equal((html.match(/id="routineAutoLevel"/g)||[]).length,1);
 assert.ok(html.indexOf('id="routineAutoLevel"')<html.indexOf('id="routineSystemBox"'));
 assert.ok(html.includes("routineReorganizeCurrentExercises(split,level,customLimits)"));
-assert.ok(html.includes("const limit=enforceCustomLimits?smartLevelExerciseSlots(muscle,level):Number.POSITIVE_INFINITY"));
+assert.ok(html.includes("const limit=enforceCustomLimits?smartCustomExerciseSlots(muscle,split,level):Number.POSITIVE_INFINITY"));
 assert.ok(html.includes("ejercicios sobrantes retirados"));
 assert.ok(html.includes("const customLimits=system==='custom'"));
 console.log('PASS: all levels and profiles, exact weekly totals across sessions, editable priorities, prominent level selector.');
@@ -147,3 +147,25 @@ for(const muscle of ['Pecho','Espalda','Cuádriceps','Femoral','Glúteos','Bíce
  }
 }
 console.log('PASS: four exercises per large group and two per small group each session, equal profiles, distinct compatible exercises, three editable sets.');
+
+// Custom F1 is mandatory, ordered and allows five advanced exercises for a large muscle.
+run(`routineExerciseLibrary=[
+ ...Array.from({length:5},(_,i)=>({id:'chest'+i,name:'Pectoral '+i,muscle_group:'Pectoral',equipment:'Máquina'})),
+ {id:'tri1',name:'Extensión de tríceps en polea',muscle_group:'Tríceps',equipment:'Polea'},
+ {id:'tri2',name:'Press francés',muscle_group:'Tríceps',equipment:'Barra'},
+ {id:'quad1',name:'Prensa de piernas',muscle_group:'Cuádriceps',equipment:'Máquina'},
+ {id:'add1',name:'Aducción de cadera en máquina',muscle_group:'Pierna',equipment:'Máquina'},
+ {id:'calf1',name:'Elevación de gemelos de pie',muscle_group:'Pierna',equipment:'Máquina'}
+];`);
+const mandatorySplit=run("smartSplit(2,'custom',[],'male',2,'Día 1: Pectoral Tríceps\\nDía 2: Cuádriceps Aductores Gemelos')");
+ctx.mandatorySplit=mandatorySplit;
+assert.equal(run("smartCustomExerciseSlots('Pecho',mandatorySplit,'advanced')"),5);
+assert.equal(run("smartCustomSessionSeries('Pecho',mandatorySplit[0],mandatorySplit,[],'advanced')"),15);
+const mandatoryRows=run("mandatorySplit.map(day=>smartBuildDayExercises(day,mandatorySplit,'advanced',smartPrescription('muscle','advanced'),90,[],'male','standard',true))");
+assert.equal(mandatoryRows[0].filter(x=>x.exercise_id.startsWith('chest')).length,5);
+assert.deepEqual(mandatoryRows[0].slice(0,5).map(x=>x.exercise_id),['chest0','chest1','chest2','chest3','chest4']);
+assert.ok(mandatoryRows[0].some(x=>x.exercise_id.startsWith('tri')));
+assert.ok(mandatoryRows[1].some(x=>x.exercise_id==='quad1'));
+assert.ok(mandatoryRows[1].some(x=>x.exercise_id==='add1'));
+assert.ok(mandatoryRows[1].some(x=>x.exercise_id==='calf1'));
+console.log('PASS: custom F1 keeps every requested muscle, exact order and five advanced exercises for large muscles.');
