@@ -4237,7 +4237,8 @@ input:not([type="checkbox"]):not([type="radio"]):focus,select:focus,textarea:foc
       <div class="row"><div><b>✨ Configurar o cambiar toda la estructura</b><div class="muted tiny" style="margin-top:4px">Elige sistema, frecuencia para todos los grupos y prioridades opcionales. La frecuencia de una prioridad sustituye la general para ese músculo. Se generará una propuesta editable; nada se guarda hasta que la revises.</div></div><span class="pill blue">SOLO ENTRENADOR</span></div>
       <div class="routine-system-grid">
         <div class="field"><label>Días</label><select id="routineAutoDays"><option value="1">1 día</option><option value="2">2 días</option><option value="3">3 días</option><option value="4" selected>4 días</option><option value="5">5 días</option><option value="6">6 días</option></select></div>
-        <div class="field"><label>Sistema</label><select id="routineAutoSystem"><option value="recommended">Recomendado</option><option value="fullbody">Full Body</option><option value="upper_lower">Torso / Pierna</option><option value="ppl">Push / Pull / Legs</option><option value="bodypart">División por músculos</option><option value="specialization">Especialización muscular</option></select></div>
+        <div class="field"><label>Sistema</label><select id="routineAutoSystem" onchange="routineToggleCustomSplit()"><option value="recommended">Recomendado</option><option value="fullbody">Full Body</option><option value="upper_lower">Torso / Pierna</option><option value="ppl">Push / Pull / Legs</option><option value="antagonist">Grupos antagonistas</option><option value="bodypart">División por músculos</option><option value="specialization">Especialización muscular</option><option value="custom">Distribución personalizada</option></select></div>
+        <div id="routineCustomSplitField" class="field wide" style="display:none"><label>Distribución personalizada por día</label><textarea id="routineCustomSplit" rows="5" placeholder="Día 1: Pecho + Bíceps&#10;Día 2: Cuádriceps&#10;Día 3: Espalda + Femoral&#10;Día 4: Glúteos + Hombros"></textarea><div class="muted tiny">Escribe una línea por día. Puedes combinar Pecho, Espalda, Hombros, Bíceps, Tríceps, Cuádriceps, Femoral, Glúteos, Gemelos, Aductores y Abdominales.</div></div>
         <div class="field"><label>Distribución muscular</label><select id="routineAutoVolumeProfile" onchange="routineUpdateVolumeProfileCopy()"><option value="male">Equilibrado</option><option value="female_lower">Prioridad pierna y glúteos</option><option value="female_balanced">Equilibrado · mismos ejercicios</option></select></div>
         <div class="field"><label>Frecuencia de todos los grupos</label><select id="routineAutoFrequency"><option value="1">1 día por semana</option><option value="2" selected>2 días por semana</option><option value="3">3 días por semana</option></select></div>
         <div class="field"><label>Selección de ejercicios</label><select id="routineAutoExerciseStyle"><option value="standard">General</option><option value="incline_pulldown">Inclinados, máquinas y jalones</option></select></div>
@@ -7462,6 +7463,7 @@ function generateRoutineStructureFromBuilder(){
  if(currentProfile?.role!=='trainer')return;
  const days=smartClamp(Number(document.getElementById('routineAutoDays')?.value)||4,1,6);
  const system=document.getElementById('routineAutoSystem')?.value||'recommended';
+ const customSplit=document.getElementById('routineCustomSplit')?.value||'';
  const volumeProfile=document.getElementById('routineAutoVolumeProfile')?.value||'male';
  const exerciseStyle=document.getElementById('routineAutoExerciseStyle')?.value||'standard';
  const frequency=Number(document.getElementById('routineAutoFrequency')?.value)||2;
@@ -7471,7 +7473,8 @@ function generateRoutineStructureFromBuilder(){
  const goalType=smartGoalType(document.getElementById('routineGoal')?.value||'Hipertrofia');
  const level=document.getElementById('routineAutoLevel')?.value||'beginner';
  const prescription=smartPrescription(goalType,level);
- const split=smartSplit(days,system,priorities,volumeProfile,frequency);
+ const split=smartSplit(days,system,priorities,volumeProfile,frequency,customSplit);
+ if(system==='custom'&&!split.length){setAuthMessage('routineMsg','Añade al menos un grupo muscular válido en la distribución personalizada.');return}
  routineDayCounter=0;document.getElementById('routineDays').innerHTML='';
  split.forEach(d=>{
   const exercises=smartBuildDayExercises(d,split,level,prescription,90,priorities,volumeProfile,exerciseStyle);
@@ -7479,7 +7482,7 @@ function generateRoutineStructureFromBuilder(){
  });
  smartRenderVolumeSummary(split,priorities,volumeProfile,level,exerciseStyle);
  const title=document.getElementById('routineName');
- if(!title.value.trim()||/^(Push\s*\/\s*Pull\s*\/\s*Legs|Torso\s*\/\s*Pierna|Full Body|División por músculos|Especialización muscular|Recomendado)\b/i.test(title.value.trim())){
+ if(!title.value.trim()||/^(Push\s*\/\s*Pull\s*\/\s*Legs|Torso\s*\/\s*Pierna|Full Body|Grupos antagonistas|Distribución personalizada|División por músculos|Especialización muscular|Recomendado)\b/i.test(title.value.trim())){
   const block=trainerRoutines.find(r=>r.id===editingRoutineId)?.block_number;
   title.value=`${smartSystemLabel(system)} · ${days} días${block?' · Bloque '+block:''}`;
  }
@@ -13178,9 +13181,23 @@ function smartBaseSplit(days){
  return (splits[days]||splits[3]).map((x,i)=>({day:i+1,name:x[0],muscles:x[1]}));
 }
 function smartSystemLabel(system){
- return {recommended:'Recomendado',fullbody:'Full Body',upper_lower:'Torso / Pierna',ppl:'Push / Pull / Legs',bodypart:'División por músculos',specialization:'Especialización muscular'}[system]||'Recomendado';
+ return {recommended:'Recomendado',fullbody:'Full Body',upper_lower:'Torso / Pierna',ppl:'Push / Pull / Legs',antagonist:'Grupos antagonistas',bodypart:'División por músculos',specialization:'Especialización muscular',custom:'Distribución personalizada'}[system]||'Recomendado';
 }
-function smartSplit(days,system='recommended',priorities=[],volumeProfile='male',frequency=2){
+function routineToggleCustomSplit(){
+ const custom=document.getElementById('routineAutoSystem')?.value==='custom';
+ const field=document.getElementById('routineCustomSplitField');
+ if(field)field.style.display=custom?'block':'none';
+}
+function smartCustomSplit(text,days){
+ const allowed=['Pecho','Espalda','Hombros','Bíceps','Tríceps','Cuádriceps','Femoral','Glúteos','Gemelos','Aductores','Abdominales'];
+ const canonical=new Map(allowed.map(m=>[smartNorm(m),m]));
+ return String(text||'').split(/\n+/).map((line,i)=>{
+  const raw=line.replace(/^\s*(?:día\s*)?\d+\s*[:.\-]?\s*/i,'').trim();
+  const muscles=raw.split(/\s*(?:\+|,|\/|\by\b)\s*/i).map(x=>canonical.get(smartNorm(x))).filter(Boolean);
+  return muscles.length?{day:i+1,name:muscles.join(' + '),muscles:[...new Set(muscles)]}:null;
+ }).filter(Boolean).slice(0,smartClamp(Number(days)||1,1,6));
+}
+function smartSplit(days,system='recommended',priorities=[],volumeProfile='male',frequency=2,customText=''){
  const count=smartClamp(Number(days)||3,1,6);
  const balancedFive=[
   ['Pierna A · cuádriceps',['Cuádriceps','Femoral','Glúteos','Gemelos','Aductores']],
@@ -13193,10 +13210,12 @@ function smartSplit(days,system='recommended',priorities=[],volumeProfile='male'
   fullbody:[['Full Body A',['Pecho','Espalda','Cuádriceps','Femoral','Hombros','Abdominales']],['Full Body B',['Espalda','Pecho','Glúteos','Cuádriceps','Bíceps','Tríceps']],['Full Body C',['Pecho','Espalda','Femoral','Glúteos','Hombros','Abdominales']]],
   upper_lower:[['Torso A',['Pecho','Espalda','Hombros','Bíceps','Tríceps']],['Pierna A',['Cuádriceps','Femoral','Glúteos','Gemelos']],['Torso B',['Espalda','Pecho','Hombros','Bíceps','Tríceps']],['Pierna B',['Femoral','Cuádriceps','Glúteos','Gemelos','Abdominales']]],
   ppl:[['Empuje',['Pecho','Hombros','Tríceps']],['Tirón',['Espalda','Bíceps']],['Pierna',['Cuádriceps','Femoral','Glúteos','Gemelos','Abdominales']]],
+  antagonist:[['Pecho + bíceps',['Pecho','Bíceps']],['Espalda + tríceps',['Espalda','Tríceps']],['Cuádriceps + femoral',['Cuádriceps','Femoral','Gemelos']],['Hombros + glúteos',['Hombros','Glúteos','Abdominales']],['Pecho + espalda',['Pecho','Espalda']],['Bíceps + tríceps',['Bíceps','Tríceps']]],
   bodypart:[['Pecho + tríceps',['Pecho','Tríceps']],['Espalda + bíceps',['Espalda','Bíceps']],['Pierna completa',['Cuádriceps','Femoral','Glúteos','Gemelos']],['Hombros + abdomen',['Hombros','Abdominales']],['Torso mixto',['Pecho','Espalda','Hombros']],['Brazos + rezagados',['Bíceps','Tríceps','Abdominales']]],
   specialization:[['Prioridad A',[]],['Torso',['Pecho','Espalda','Hombros']],['Pierna',['Cuádriceps','Femoral','Glúteos','Gemelos']],['Prioridad B',[]],['Torso complementario',['Espalda','Pecho','Bíceps','Tríceps']],['Pierna complementaria',['Femoral','Cuádriceps','Glúteos','Abdominales']]]
  };
  let rows;
+ if(system==='custom')return smartCustomSplit(customText,count);
  // The five-day balanced template belongs only to "recommended". Explicit
  // systems must always keep the structure selected by the trainer.
  if(count===5&&system==='recommended'){
@@ -13403,7 +13422,7 @@ function smartPlanRender(){
    <div class="row"><div><b>✏️ Ajustar nuevo bloque</b><div class="muted tiny" style="margin-top:3px">Modifica las variables y regenera la sugerencia sin cambiar la rutina anterior.</div></div></div>
    <div class="form-grid" style="margin-top:12px">
     <div class="field"><label>Días de entrenamiento</label><select id="smartEditDays">${[1,2,3,4,5,6].map(n=>`<option value="${n}" ${n===p.days.length?'selected':''}>${n} día${n===1?'':'s'}</option>`).join('')}</select></div>
-    <div class="field"><label>Sistema de entrenamiento</label><select id="smartEditSystem"><option value="recommended" ${p.system==='recommended'?'selected':''}>Recomendado según días</option><option value="fullbody" ${p.system==='fullbody'?'selected':''}>Full Body</option><option value="upper_lower" ${p.system==='upper_lower'?'selected':''}>Torso / Pierna</option><option value="ppl" ${p.system==='ppl'?'selected':''}>Push / Pull / Legs</option><option value="bodypart" ${p.system==='bodypart'?'selected':''}>División por músculos</option><option value="specialization" ${p.system==='specialization'?'selected':''}>Especialización muscular</option></select></div>
+    <div class="field"><label>Sistema de entrenamiento</label><select id="smartEditSystem"><option value="recommended" ${p.system==='recommended'?'selected':''}>Recomendado según días</option><option value="fullbody" ${p.system==='fullbody'?'selected':''}>Full Body</option><option value="upper_lower" ${p.system==='upper_lower'?'selected':''}>Torso / Pierna</option><option value="ppl" ${p.system==='ppl'?'selected':''}>Push / Pull / Legs</option><option value="antagonist" ${p.system==='antagonist'?'selected':''}>Grupos antagonistas</option><option value="bodypart" ${p.system==='bodypart'?'selected':''}>División por músculos</option><option value="specialization" ${p.system==='specialization'?'selected':''}>Especialización muscular</option></select></div>
     <div class="field"><label>Distribución muscular</label><select id="smartEditVolumeProfile"><option value="male" ${p.volumeProfile==='male'?'selected':''}>Equilibrado</option><option value="female_lower" ${p.volumeProfile==='female_lower'?'selected':''}>Prioridad pierna y glúteos</option><option value="female_balanced" ${p.volumeProfile==='female_balanced'?'selected':''}>Equilibrado · mismos ejercicios</option></select></div>
     <div class="field"><label>Frecuencia de todos los grupos</label><select id="smartEditFrequency">${[1,2,3].map(n=>`<option value="${n}" ${Number(p.frequency||2)===n?'selected':''}>${n} día${n===1?'':'s'} por semana</option>`).join('')}</select></div>
     <div class="field"><label>Selección de ejercicios</label><select id="smartEditExerciseStyle"><option value="standard" ${p.exerciseStyle!=='incline_pulldown'?'selected':''}>General</option><option value="incline_pulldown" ${p.exerciseStyle==='incline_pulldown'?'selected':''}>Inclinados, máquinas y jalones</option></select></div>
