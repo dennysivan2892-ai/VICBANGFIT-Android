@@ -4238,7 +4238,7 @@ input:not([type="checkbox"]):not([type="radio"]):focus,select:focus,textarea:foc
       <div class="routine-system-grid">
         <div class="field"><label>Días</label><select id="routineAutoDays"><option value="1">1 día</option><option value="2">2 días</option><option value="3">3 días</option><option value="4" selected>4 días</option><option value="5">5 días</option><option value="6">6 días</option></select></div>
         <div class="field"><label>Sistema</label><select id="routineAutoSystem" onchange="routineToggleCustomSplit()"><option value="recommended">Recomendado</option><option value="fullbody">Full Body</option><option value="upper_lower">Torso / Pierna</option><option value="ppl">Push / Pull / Legs</option><option value="antagonist">Grupos antagonistas</option><option value="bodypart">División por músculos</option><option value="specialization">Especialización muscular</option><option value="custom">Distribución personalizada</option></select></div>
-        <div id="routineCustomSplitField" class="field wide" style="display:none"><label>Distribución personalizada por día</label><textarea id="routineCustomSplit" rows="5" placeholder="Día 1: Pecho + Bíceps&#10;Día 2: Cuádriceps&#10;Día 3: Espalda + Femoral&#10;Día 4: Glúteos + Hombros"></textarea><div class="muted tiny">Una línea por día. El primer músculo escrito se coloca primero. Reconoce Pecho/Pectoral, Hombro/Deltoides y también «Torso» (pecho, espalda, hombros, bíceps y tríceps).</div></div>
+        <div id="routineCustomSplitField" class="field wide" style="display:none"><label>Distribución personalizada por día</label><textarea id="routineCustomSplit" rows="5" placeholder="Día 1: Pecho + Bíceps&#10;Día 2: Cuádriceps&#10;Día 3: Espalda + Femoral&#10;Día 4: Glúteos + Hombros"></textarea><div class="muted tiny">Una línea por día. Respeta el orden escrito y reconoce Pectoral, Hombro/Deltoides, Aductores, Abductores, Gemelos, Abdomen y «Torso».</div></div>
         <div class="field"><label>Distribución muscular</label><select id="routineAutoVolumeProfile" onchange="routineUpdateVolumeProfileCopy()"><option value="male">Equilibrado</option><option value="female_lower">Prioridad pierna y glúteos</option><option value="female_balanced">Equilibrado · mismos ejercicios</option></select></div>
         <div class="field"><label>Frecuencia de todos los grupos</label><select id="routineAutoFrequency"><option value="1">1 día por semana</option><option value="2" selected>2 días por semana</option><option value="3">3 días por semana</option></select></div>
         <div class="field"><label>Selección de ejercicios</label><select id="routineAutoExerciseStyle"><option value="standard">General</option><option value="incline_pulldown">Inclinados, máquinas y jalones</option></select></div>
@@ -7481,6 +7481,7 @@ function routineReorganizeCurrentExercises(split,level='advanced',enforceCustomL
   exerciseIds[target].add(exerciseId);
  }
  const wrap=document.getElementById('routineDays');wrap.innerHTML='';routineDayCounter=0;
+ const missing=[];
  split.forEach((day,index)=>{
   addRoutineDay({name:day.name,cardio_enabled:true});
   const editor=wrap.lastElementChild;
@@ -7512,8 +7513,10 @@ function routineReorganizeCurrentExercises(split,level='advanced',enforceCustomL
    return day.muscles.indexOf(muscleA)-day.muscles.indexOf(muscleB);
   }).forEach(row=>container.appendChild(row));
   refreshRoutineExerciseOrder(container);
+  const present=new Set([...container.querySelectorAll('.routine-exercise-row')].map(row=>smartExerciseCanonicalMuscle(libraryById.get(String(row.querySelector('.re-exercise')?.value||'')))).filter(Boolean));
+  day.muscles.filter(muscle=>!present.has(muscle)).forEach(muscle=>missing.push(`Día ${day.day}: ${muscle}`));
  });
- return {changed:true,omitted};
+ return {changed:true,omitted,missing};
 }
 function generateRoutineStructureFromBuilder(){
  if(currentProfile?.role!=='trainer')return;
@@ -7538,13 +7541,16 @@ function generateRoutineStructureFromBuilder(){
   const result=routineReorganizeCurrentExercises(split,level,customLimits,prescription,priorities,volumeProfile,exerciseStyle);
   smartRenderVolumeSummary(split,priorities,volumeProfile,level,exerciseStyle);
   const omitted=result.omitted.length?` Se retiraron ${result.omitted.length} ejercicios sobrantes para respetar el máximo por músculo y sesión: ${result.omitted.join(', ')}.`:'';
-  setAuthMessage('routineMsg',`Rutina actual reorganizada. Se conservaron los ajustes de los ejercicios incluidos.${omitted} Revisa la distribución antes de guardar.`);
-  toast(result.omitted.length?`Rutina reorganizada · ${result.omitted.length} ejercicios sobrantes retirados`:'Rutina actual reorganizada ✓');return;
+  const missing=result.missing.length?` ⚠ Faltan ejercicios compatibles en la biblioteca para: ${result.missing.join(', ')}.`:'';
+  setAuthMessage('routineMsg',`Rutina actual reorganizada. Se conservaron los ajustes de los ejercicios incluidos.${omitted}${missing} Revisa la distribución antes de guardar.`);
+  toast(result.missing.length?'Revisión necesaria: faltan músculos sin ejercicios':result.omitted.length?`Rutina reorganizada · ${result.omitted.length} ejercicios sobrantes retirados`:'Rutina actual reorganizada ✓');return;
  }
  if(existing>0&&!confirm('Se eliminará la estructura actual del editor y se generará una rutina nueva. ¿Continuar?'))return;
  routineDayCounter=0;document.getElementById('routineDays').innerHTML='';
+ const customMissing=[];
  split.forEach(d=>{
   const exercises=smartBuildDayExercises(d,split,level,prescription,90,priorities,volumeProfile,exerciseStyle,system==='custom');
+  if(system==='custom')smartMissingCustomMuscles(d,exercises).forEach(muscle=>customMissing.push(`Día ${d.day}: ${muscle}`));
   addRoutineDay({name:d.name,exercises});
  });
  smartRenderVolumeSummary(split,priorities,volumeProfile,level,exerciseStyle);
@@ -7553,8 +7559,9 @@ function generateRoutineStructureFromBuilder(){
   const block=trainerRoutines.find(r=>r.id===editingRoutineId)?.block_number;
   title.value=`${smartSystemLabel(system)} · ${days} días${block?' · Bloque '+block:''}`;
  }
- setAuthMessage('routineMsg',`Propuesta ${smartSystemLabel(system)} creada. Revisa ejercicios, series, RIR y descansos antes de guardar.`);
- toast(`Estructura ${smartSystemLabel(system)} generada ✓`);
+ const coverage=customMissing.length?` ⚠ No se encontraron ejercicios compatibles para: ${customMissing.join(', ')}.`:'';
+ setAuthMessage('routineMsg',`Propuesta ${smartSystemLabel(system)} creada.${coverage} Revisa ejercicios, series, RIR y descansos antes de guardar.`);
+ toast(customMissing.length?'Revisión necesaria: hay músculos sin ejercicios':`Estructura ${smartSystemLabel(system)} generada ✓`);
 }
 function addRoutineDay(dayData=null){
  const wrap=document.getElementById('routineDays');const idx=++routineDayCounter;
@@ -13265,6 +13272,7 @@ const SMART_MUSCLE_ALIASES=[
  {terms:['femoral','isquio'],muscles:['Femoral']},
  {terms:['gluteo'],muscles:['Glúteos']},
  {terms:['gemelo','pantorrilla'],muscles:['Gemelos']},
+ {terms:['abductor','abduccion'],muscles:['Abductores']},
  {terms:['aductor','aduccion'],muscles:['Aductores']},
  {terms:['abdominal','abdomen','core'],muscles:['Abdominales']}
 ];
@@ -13273,7 +13281,16 @@ function smartCanonicalMuscle(value){
  return SMART_MUSCLE_ALIASES.find(group=>group.terms.some(term=>normalized===term||normalized.includes(term)))?.muscles?.[0]||null;
 }
 function smartExerciseCanonicalMuscle(exercise){
- return smartCanonicalMuscle(exercise?.muscle_group)||smartCanonicalMuscle(exercise?.name)||null;
+ const fromName=smartCanonicalMuscle(exercise?.name);
+ const fromGroup=smartCanonicalMuscle(exercise?.muscle_group);
+ // Isolation exercises can be stored under generic “Pierna” or “Glúteos”.
+ if(['Abductores','Aductores','Gemelos','Abdominales'].includes(fromName))return fromName;
+ return fromGroup||fromName||null;
+}
+function smartMissingCustomMuscles(day,exerciseData){
+ const byId=new Map(routineExerciseLibrary.map(exercise=>[String(exercise.id),exercise]));
+ const present=new Set((exerciseData||[]).map(row=>smartExerciseCanonicalMuscle(byId.get(String(row.exercise_id)))).filter(Boolean));
+ return (day?.muscles||[]).filter(muscle=>!present.has(muscle));
 }
 function smartCustomMusclesInOrder(raw){
  const normalized=smartNorm(raw);
