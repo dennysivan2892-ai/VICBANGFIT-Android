@@ -4238,7 +4238,7 @@ input:not([type="checkbox"]):not([type="radio"]):focus,select:focus,textarea:foc
       <div class="routine-system-grid">
         <div class="field"><label>Días</label><select id="routineAutoDays"><option value="1">1 día</option><option value="2">2 días</option><option value="3">3 días</option><option value="4" selected>4 días</option><option value="5">5 días</option><option value="6">6 días</option></select></div>
         <div class="field"><label>Sistema</label><select id="routineAutoSystem" onchange="routineToggleCustomSplit()"><option value="recommended">Recomendado</option><option value="fullbody">Full Body</option><option value="upper_lower">Torso / Pierna</option><option value="ppl">Push / Pull / Legs</option><option value="antagonist">Grupos antagonistas</option><option value="bodypart">División por músculos</option><option value="specialization">Especialización muscular</option><option value="custom">Distribución personalizada</option></select></div>
-        <div id="routineCustomSplitField" class="field wide" style="display:none"><label>Distribución personalizada por día</label><textarea id="routineCustomSplit" rows="5" placeholder="Día 1: Pecho + Bíceps&#10;Día 2: Cuádriceps&#10;Día 3: Espalda + Femoral&#10;Día 4: Glúteos + Hombros"></textarea><div class="muted tiny">Escribe una línea por día. Puedes poner «Pecho + Tríceps» o simplemente «Pecho Tríceps». Solo se incluirán los músculos escritos en cada día.</div></div>
+        <div id="routineCustomSplitField" class="field wide" style="display:none"><label>Distribución personalizada por día</label><textarea id="routineCustomSplit" rows="5" placeholder="Día 1: Pecho + Bíceps&#10;Día 2: Cuádriceps&#10;Día 3: Espalda + Femoral&#10;Día 4: Glúteos + Hombros"></textarea><div class="muted tiny">Una línea por día. El primer músculo escrito se coloca primero. Reconoce Pecho/Pectoral, Hombro/Deltoides y también «Torso» (pecho, espalda, hombros, bíceps y tríceps).</div></div>
         <div class="field"><label>Distribución muscular</label><select id="routineAutoVolumeProfile" onchange="routineUpdateVolumeProfileCopy()"><option value="male">Equilibrado</option><option value="female_lower">Prioridad pierna y glúteos</option><option value="female_balanced">Equilibrado · mismos ejercicios</option></select></div>
         <div class="field"><label>Frecuencia de todos los grupos</label><select id="routineAutoFrequency"><option value="1">1 día por semana</option><option value="2" selected>2 días por semana</option><option value="3">3 días por semana</option></select></div>
         <div class="field"><label>Selección de ejercicios</label><select id="routineAutoExerciseStyle"><option value="standard">General</option><option value="incline_pulldown">Inclinados, máquinas y jalones</option></select></div>
@@ -7468,8 +7468,8 @@ function routineReorganizeCurrentExercises(split,level='advanced',enforceCustomL
  for(const row of rows){
   const exerciseId=String(row.querySelector('.re-exercise')?.value||'');
   const exercise=libraryById.get(exerciseId);
-  const muscle=exercise?.muscle_group||'';
-  let candidates=split.map((day,index)=>day.muscles.some(m=>smartNorm(m)===smartNorm(muscle))?index:-1).filter(index=>index>=0);
+  const muscle=smartCanonicalMuscle(exercise?.muscle_group)||exercise?.muscle_group||'';
+  let candidates=split.map((day,index)=>day.muscles.includes(muscle)?index:-1).filter(index=>index>=0);
   if(!candidates.length&&enforceCustomLimits){omitted.push(exercise?.name||'Ejercicio sin identificar');continue}
   if(!candidates.length)candidates=split.map((_,index)=>index);
   const limit=enforceCustomLimits?smartLevelExerciseSlots(muscle,level):Number.POSITIVE_INFINITY;
@@ -7488,7 +7488,11 @@ function routineReorganizeCurrentExercises(split,level='advanced',enforceCustomL
   editor.querySelector('.routine-cardio-editor').classList.remove('active');
   editor.querySelector('.routine-cardio-add').textContent='＋ Añadir cardio';
   const container=editor.querySelector('.routine-exercises');
-  assignments[index].forEach(row=>container.appendChild(row));
+  assignments[index].sort((a,b)=>{
+   const muscleA=smartCanonicalMuscle(libraryById.get(String(a.querySelector('.re-exercise')?.value||''))?.muscle_group);
+   const muscleB=smartCanonicalMuscle(libraryById.get(String(b.querySelector('.re-exercise')?.value||''))?.muscle_group);
+   return day.muscles.indexOf(muscleA)-day.muscles.indexOf(muscleB);
+  }).forEach(row=>container.appendChild(row));
   refreshRoutineExerciseOrder(container);
  });
  return {changed:true,omitted};
@@ -13233,15 +13237,41 @@ function routineToggleCustomSplit(){
  const field=document.getElementById('routineCustomSplitField');
  if(field)field.style.display=custom?'block':'none';
 }
+const SMART_MUSCLE_ALIASES=[
+ {terms:['pecho','pectoral'],muscles:['Pecho']},
+ {terms:['espalda','dorsal'],muscles:['Espalda']},
+ {terms:['hombro','deltoide'],muscles:['Hombros']},
+ {terms:['biceps'],muscles:['Bíceps']},
+ {terms:['triceps'],muscles:['Tríceps']},
+ {terms:['cuadriceps'],muscles:['Cuádriceps']},
+ {terms:['femoral','isquio'],muscles:['Femoral']},
+ {terms:['gluteo'],muscles:['Glúteos']},
+ {terms:['gemelo','pantorrilla'],muscles:['Gemelos']},
+ {terms:['aductor'],muscles:['Aductores']},
+ {terms:['abdominal','abdomen','core'],muscles:['Abdominales']}
+];
+function smartCanonicalMuscle(value){
+ const normalized=smartNorm(value);
+ return SMART_MUSCLE_ALIASES.find(group=>group.terms.some(term=>normalized===term||normalized.includes(term)))?.muscles?.[0]||null;
+}
+function smartCustomMusclesInOrder(raw){
+ const normalized=smartNorm(raw);
+ const groups=[
+  ...SMART_MUSCLE_ALIASES,
+  {terms:['torso'],muscles:['Pecho','Espalda','Hombros','Bíceps','Tríceps']}
+ ];
+ const found=groups.map((group,order)=>{
+  const indexes=group.terms.map(term=>normalized.indexOf(term)).filter(index=>index>=0);
+  return indexes.length?{index:Math.min(...indexes),order,muscles:group.muscles}:null;
+ }).filter(Boolean).sort((a,b)=>a.index-b.index||a.order-b.order);
+ const muscles=[];
+ found.forEach(group=>group.muscles.forEach(muscle=>{if(!muscles.includes(muscle))muscles.push(muscle)}));
+ return muscles;
+}
 function smartCustomSplit(text,days){
- const allowed=['Pecho','Espalda','Hombros','Bíceps','Tríceps','Cuádriceps','Femoral','Glúteos','Gemelos','Aductores','Abdominales'];
- const canonical=new Map(allowed.map(m=>[smartNorm(m),m]));
  return String(text||'').split(/\n+/).map((line,i)=>{
   const raw=line.replace(/^\s*(?:día\s*)?\d+\s*[:.\-]?\s*/i,'').trim();
-  const delimited=raw.split(/\s*(?:\+|,|\/|\by\b)\s*/i).map(x=>canonical.get(smartNorm(x))).filter(Boolean);
-  const normalized=smartNorm(raw);
-  const mentioned=allowed.filter(m=>normalized.includes(smartNorm(m)));
-  const muscles=[...new Set([...delimited,...mentioned])];
+  const muscles=smartCustomMusclesInOrder(raw);
   return muscles.length?{day:i+1,name:muscles.join(' + '),muscles}:null;
  }).filter(Boolean).slice(0,smartClamp(Number(days)||1,1,6));
 }
@@ -13682,7 +13712,7 @@ function smartBeginnerExerciseAllowed(exercise,muscle){
  return /maquina|machine/.test(equipment)&&!/barra|mancuerna|libre/.test(equipment);
 }
 function smartFindExerciseByMuscle(muscle,used,level='beginner',dayNumber=1,exerciseStyle='standard',occurrenceIndex=null){
- const exact=routineExerciseLibrary.filter(e=>smartNorm(e.muscle_group)===smartNorm(muscle)&&!used.has(e.id)&&(exerciseStyle!=='incline_pulldown'||!/^press banca con barra$/.test(smartNorm(e.name)))&&(level!=='beginner'||smartBeginnerExerciseAllowed(e,muscle)));
+ const exact=routineExerciseLibrary.filter(e=>smartCanonicalMuscle(e.muscle_group)===smartCanonicalMuscle(muscle)&&!used.has(e.id)&&(exerciseStyle!=='incline_pulldown'||!/^press banca con barra$/.test(smartNorm(e.name)))&&(level!=='beginner'||smartBeginnerExerciseAllowed(e,muscle)));
  if(!exact.length)return null;
  let priority=(smartExercisePriority[level]||smartExercisePriority.beginner)[muscle]||[];
  let styledPriority=false;
