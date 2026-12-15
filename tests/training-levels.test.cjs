@@ -1,5 +1,18 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const html=fs.readFileSync('web/index.html','utf8');
+// Production normalization must recognize the accented names used by the real
+// exercise library. A missing accent fold made several groups compare as null
+// and allowed unrelated exercises to be selected.
+{
+ const canonicalCtx=vm.createContext({});
+ const normStart=html.indexOf('function smartNorm(');
+ const normEnd=html.indexOf('function smartMissingCustomMuscles(',normStart);
+ vm.runInContext(html.slice(normStart,normEnd),canonicalCtx);
+ for(const [input,expected] of Object.entries({
+  'Pectoral':'Pecho','Tríceps':'Tríceps','Bíceps':'Bíceps',
+  'Cuádriceps':'Cuádriceps','Glúteos':'Glúteos','Abducción':'Abductores'
+ }))assert.equal(vm.runInContext(`smartCanonicalMuscle(${JSON.stringify(input)})`,canonicalCtx),expected,input);
+}
 const start=html.indexOf('const SMART_BIG_MUSCLES=');
 const end=html.indexOf('function smartSetDistribution',start);
 assert.ok(end>start);
