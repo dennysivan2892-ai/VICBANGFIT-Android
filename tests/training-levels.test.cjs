@@ -105,6 +105,9 @@ assert.deepEqual(Array.from(custom.map(d=>d.name)),['Pecho + Bíceps','Cuádrice
 assert.equal(custom.filter(d=>d.muscles.includes('Pecho')).length,2);
 assert.equal(custom.filter(d=>d.muscles.includes('Femoral')).length,1);
 assert.equal(custom.filter(d=>d.muscles.includes('Cuádriceps')).length,1);
+const noSeparator=run("smartSplit(2,'custom',[],'male',2,'Día 1: Pecho Tríceps\\nDía 2: Espalda Bíceps')");
+assert.deepEqual(Array.from(noSeparator.map(d=>d.name)),['Pecho + Tríceps','Espalda + Bíceps']);
+assert.ok(html.includes("if(!candidates.length&&enforceCustomLimits)"));
 // Explicit priorities override the general frequency without multiplying weekly sets.
 for(const frequency of [1,2,3]){
  ctx.frequency=frequency;
