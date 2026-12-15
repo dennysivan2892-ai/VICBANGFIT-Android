@@ -7460,7 +7460,7 @@ function routineBuilderPriorities(){
   {muscle:document.getElementById('routineAutoPriorityTwo')?.value||'',frequency:Number(document.getElementById('routineAutoFrequencyTwo')?.value)||2,bonus:Number(document.getElementById('routineAutoBonusTwo')?.value)||1}
  ].filter(x=>x.muscle).filter((x,i,a)=>a.findIndex(y=>y.muscle===x.muscle)===i);
 }
-function routineReorganizeCurrentExercises(split,level='advanced'){
+function routineReorganizeCurrentExercises(split,level='advanced',enforceCustomLimits=false){
  const rows=[...document.querySelectorAll('#routineDays .routine-exercise-row')];
  if(!rows.length)return {changed:false,omitted:[]};
  const libraryById=new Map(routineExerciseLibrary.map(ex=>[String(ex.id),ex]));
@@ -7471,7 +7471,7 @@ function routineReorganizeCurrentExercises(split,level='advanced'){
   const muscle=exercise?.muscle_group||'';
   let candidates=split.map((day,index)=>day.muscles.some(m=>smartNorm(m)===smartNorm(muscle))?index:-1).filter(index=>index>=0);
   if(!candidates.length)candidates=split.map((_,index)=>index);
-  const limit=smartLevelExerciseSlots(muscle,level);
+  const limit=enforceCustomLimits?smartLevelExerciseSlots(muscle,level):Number.POSITIVE_INFINITY;
   candidates=candidates.filter(index=>(muscleLoads[index].get(muscle)||0)<limit&&!exerciseIds[index].has(exerciseId));
   if(!candidates.length){omitted.push(exercise?.name||'Ejercicio sin identificar');continue}
   const target=candidates.sort((a,b)=>(muscleLoads[a].get(muscle)||0)-(muscleLoads[b].get(muscle)||0)||assignments[a].length-assignments[b].length||a-b)[0];
@@ -7509,8 +7509,10 @@ function generateRoutineStructureFromBuilder(){
  const split=smartSplit(days,system,priorities,volumeProfile,frequency,customSplit);
  if(system==='custom'&&!split.length){setAuthMessage('routineMsg','Añade al menos un grupo muscular válido en la distribución personalizada.');return}
  if(existing>0&&applyMode==='reorganize'){
-  if(!confirm('Se redistribuirán los ejercicios entre los nuevos días. Si un músculo supera el máximo permitido por sesión, los ejercicios sobrantes se retirarán de la propuesta antes de guardar. ¿Continuar?'))return;
-  const result=routineReorganizeCurrentExercises(split,level);
+  const customLimits=system==='custom';
+  const confirmation=customLimits?'Se redistribuirán los ejercicios entre los nuevos días. En la distribución personalizada se retirarán los ejercicios que superen el máximo por músculo y sesión. ¿Continuar?':'Se conservarán todos los ejercicios y sus ajustes, pero se redistribuirán entre los nuevos días. ¿Continuar?';
+  if(!confirm(confirmation))return;
+  const result=routineReorganizeCurrentExercises(split,level,customLimits);
   smartRenderVolumeSummary(split,priorities,volumeProfile,level,exerciseStyle);
   const omitted=result.omitted.length?` Se retiraron ${result.omitted.length} ejercicios sobrantes para respetar el máximo por músculo y sesión: ${result.omitted.join(', ')}.`:'';
   setAuthMessage('routineMsg',`Rutina actual reorganizada. Se conservaron los ajustes de los ejercicios incluidos.${omitted} Revisa la distribución antes de guardar.`);
