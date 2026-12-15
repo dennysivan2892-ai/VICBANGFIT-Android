@@ -8054,6 +8054,22 @@ async function shiftRoutineExerciseOrdersForSave(dayId){
  });
 }
 
+// Una copia local puede conservar IDs de un intento de guardado que quedó a
+// medias. Si esa fila ya no está activa en ESTE día, no debemos intentar
+// actualizarla: PostgREST responde sin error aunque la actualización afecte a
+// cero filas y la verificación posterior detecta ejercicios ausentes. Al
+// limpiar esos IDs, el flujo normal vuelve a insertar el ejercicio completo.
+function reconcileRoutineRecoveryRowIds(rows,liveRows){
+ const activeIds=new Set((liveRows||[]).map(row=>String(row.id)));
+ for(const row of rows||[]){
+  const weId=row?.dataset?.weId||'';
+  if(weId&&!activeIds.has(String(weId))){
+   row.dataset.weId='';
+   row.dataset.setIds='[]';
+  }
+ }
+}
+
 // Comprueba el resultado REAL del guardado volviendo a leer Supabase.
 // Supabase puede devolver una actualización sin error aunque una política RLS
 // o un filtro que no coincida haya afectado a 0 filas. Sin esta comprobación la
@@ -8397,7 +8413,6 @@ async function saveRoutine(activate=false){
    }
 
    const rows=[...d.querySelectorAll('.routine-exercise-row')];
-   const keptOldWeIds=new Set(rows.map(r=>r.dataset.weId).filter(Boolean));
 
    // Reconciliación contra Supabase: cualquier ejercicio activo del día que ya
    // no esté representado por una fila existente del formulario se archiva.
@@ -8407,6 +8422,8 @@ async function saveRoutine(activate=false){
     .eq('workout_day_id',dayId)
     .eq('is_archived',false));
    if(liveErr)throw liveErr;
+   reconcileRoutineRecoveryRowIds(rows,liveRows);
+   const keptOldWeIds=new Set(rows.map(r=>r.dataset.weId).filter(Boolean));
    for(const live of (liveRows||[])){
     if(!keptOldWeIds.has(live.id))await archiveRoutineExerciseSafe(live);
    }
