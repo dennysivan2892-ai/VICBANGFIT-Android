@@ -22,6 +22,9 @@ for(const level of ['beginner','intermediate','advanced']){
 }
 assert.equal((html.match(/id="routineAutoLevel"/g)||[]).length,1);
 assert.ok(html.indexOf('id="routineAutoLevel"')<html.indexOf('id="routineSystemBox"'));
+assert.ok(html.includes("routineReorganizeCurrentExercises(split,level)"));
+assert.ok(html.includes("const limit=smartLevelExerciseSlots(muscle,level)"));
+assert.ok(html.includes("ejercicios sobrantes retirados"));
 console.log('PASS: all levels and profiles, exact weekly totals across sessions, editable priorities, prominent level selector.');
 // Exercise selection must never fall back to complex lifts for a beginner.
 const selection=html.slice(html.indexOf('const smartExercisePriority='),html.indexOf('async function smartPlanToRoutineBuilder'));
