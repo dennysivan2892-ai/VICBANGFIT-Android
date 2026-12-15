@@ -7460,7 +7460,7 @@ function routineBuilderPriorities(){
   {muscle:document.getElementById('routineAutoPriorityTwo')?.value||'',frequency:Number(document.getElementById('routineAutoFrequencyTwo')?.value)||2,bonus:Number(document.getElementById('routineAutoBonusTwo')?.value)||1}
  ].filter(x=>x.muscle).filter((x,i,a)=>a.findIndex(y=>y.muscle===x.muscle)===i);
 }
-function routineReorganizeCurrentExercises(split,level='advanced',enforceCustomLimits=false){
+function routineReorganizeCurrentExercises(split,level='advanced',enforceCustomLimits=false,prescription=null,priorities=[],volumeProfile='male',exerciseStyle='standard'){
  const rows=[...document.querySelectorAll('#routineDays .routine-exercise-row')];
  if(!rows.length)return {changed:false,omitted:[]};
  const libraryById=new Map(routineExerciseLibrary.map(ex=>[String(ex.id),ex]));
@@ -7468,11 +7468,11 @@ function routineReorganizeCurrentExercises(split,level='advanced',enforceCustomL
  for(const row of rows){
   const exerciseId=String(row.querySelector('.re-exercise')?.value||'');
   const exercise=libraryById.get(exerciseId);
-  const muscle=smartCanonicalMuscle(exercise?.muscle_group)||exercise?.muscle_group||'';
+  const muscle=smartExerciseCanonicalMuscle(exercise)||exercise?.muscle_group||'';
   let candidates=split.map((day,index)=>day.muscles.includes(muscle)?index:-1).filter(index=>index>=0);
   if(!candidates.length&&enforceCustomLimits){omitted.push(exercise?.name||'Ejercicio sin identificar');continue}
   if(!candidates.length)candidates=split.map((_,index)=>index);
-  const limit=enforceCustomLimits?smartLevelExerciseSlots(muscle,level):Number.POSITIVE_INFINITY;
+  const limit=enforceCustomLimits?smartCustomExerciseSlots(muscle,split,level):Number.POSITIVE_INFINITY;
   candidates=candidates.filter(index=>(muscleLoads[index].get(muscle)||0)<limit&&!exerciseIds[index].has(exerciseId));
   if(!candidates.length){omitted.push(exercise?.name||'Ejercicio sin identificar');continue}
   const target=candidates.sort((a,b)=>(muscleLoads[a].get(muscle)||0)-(muscleLoads[b].get(muscle)||0)||assignments[a].length-assignments[b].length||a-b)[0];
@@ -7488,9 +7488,27 @@ function routineReorganizeCurrentExercises(split,level='advanced',enforceCustomL
   editor.querySelector('.routine-cardio-editor').classList.remove('active');
   editor.querySelector('.routine-cardio-add').textContent='＋ Añadir cardio';
   const container=editor.querySelector('.routine-exercises');
-  assignments[index].sort((a,b)=>{
-   const muscleA=smartCanonicalMuscle(libraryById.get(String(a.querySelector('.re-exercise')?.value||''))?.muscle_group);
-   const muscleB=smartCanonicalMuscle(libraryById.get(String(b.querySelector('.re-exercise')?.value||''))?.muscle_group);
+  assignments[index].forEach(row=>container.appendChild(row));
+  if(enforceCustomLimits&&prescription){
+   const proposed=smartBuildDayExercises(day,split,level,prescription,90,priorities,volumeProfile,exerciseStyle,true);
+   const presentIds=new Set([...container.querySelectorAll('.routine-exercise-row')].map(row=>String(row.querySelector('.re-exercise')?.value||'')));
+   const counts=new Map();
+   [...container.querySelectorAll('.routine-exercise-row')].forEach(row=>{
+    const muscle=smartExerciseCanonicalMuscle(libraryById.get(String(row.querySelector('.re-exercise')?.value||'')));
+    counts.set(muscle,(counts.get(muscle)||0)+1);
+   });
+   proposed.forEach(exerciseData=>{
+    const exercise=libraryById.get(String(exerciseData.exercise_id));
+    const muscle=smartExerciseCanonicalMuscle(exercise);
+    const target=smartCustomExerciseSlots(muscle,split,level);
+    if(!muscle||presentIds.has(String(exerciseData.exercise_id))||(counts.get(muscle)||0)>=target)return;
+    addRoutineExercise(editor,exerciseData);
+    presentIds.add(String(exerciseData.exercise_id));counts.set(muscle,(counts.get(muscle)||0)+1);
+   });
+  }
+  [...container.querySelectorAll('.routine-exercise-row')].sort((a,b)=>{
+   const muscleA=smartExerciseCanonicalMuscle(libraryById.get(String(a.querySelector('.re-exercise')?.value||'')));
+   const muscleB=smartExerciseCanonicalMuscle(libraryById.get(String(b.querySelector('.re-exercise')?.value||'')));
    return day.muscles.indexOf(muscleA)-day.muscles.indexOf(muscleB);
   }).forEach(row=>container.appendChild(row));
   refreshRoutineExerciseOrder(container);
@@ -7517,7 +7535,7 @@ function generateRoutineStructureFromBuilder(){
   const customLimits=system==='custom';
   const confirmation=customLimits?'Se redistribuirán los ejercicios entre los nuevos días. En la distribución personalizada se retirarán los ejercicios que superen el máximo por músculo y sesión. ¿Continuar?':'Se conservarán todos los ejercicios y sus ajustes, pero se redistribuirán entre los nuevos días. ¿Continuar?';
   if(!confirm(confirmation))return;
-  const result=routineReorganizeCurrentExercises(split,level,customLimits);
+  const result=routineReorganizeCurrentExercises(split,level,customLimits,prescription,priorities,volumeProfile,exerciseStyle);
   smartRenderVolumeSummary(split,priorities,volumeProfile,level,exerciseStyle);
   const omitted=result.omitted.length?` Se retiraron ${result.omitted.length} ejercicios sobrantes para respetar el máximo por músculo y sesión: ${result.omitted.join(', ')}.`:'';
   setAuthMessage('routineMsg',`Rutina actual reorganizada. Se conservaron los ajustes de los ejercicios incluidos.${omitted} Revisa la distribución antes de guardar.`);
@@ -7526,7 +7544,7 @@ function generateRoutineStructureFromBuilder(){
  if(existing>0&&!confirm('Se eliminará la estructura actual del editor y se generará una rutina nueva. ¿Continuar?'))return;
  routineDayCounter=0;document.getElementById('routineDays').innerHTML='';
  split.forEach(d=>{
-  const exercises=smartBuildDayExercises(d,split,level,prescription,90,priorities,volumeProfile,exerciseStyle);
+  const exercises=smartBuildDayExercises(d,split,level,prescription,90,priorities,volumeProfile,exerciseStyle,system==='custom');
   addRoutineDay({name:d.name,exercises});
  });
  smartRenderVolumeSummary(split,priorities,volumeProfile,level,exerciseStyle);
@@ -13247,12 +13265,15 @@ const SMART_MUSCLE_ALIASES=[
  {terms:['femoral','isquio'],muscles:['Femoral']},
  {terms:['gluteo'],muscles:['Glúteos']},
  {terms:['gemelo','pantorrilla'],muscles:['Gemelos']},
- {terms:['aductor'],muscles:['Aductores']},
+ {terms:['aductor','aduccion'],muscles:['Aductores']},
  {terms:['abdominal','abdomen','core'],muscles:['Abdominales']}
 ];
 function smartCanonicalMuscle(value){
  const normalized=smartNorm(value);
  return SMART_MUSCLE_ALIASES.find(group=>group.terms.some(term=>normalized===term||normalized.includes(term)))?.muscles?.[0]||null;
+}
+function smartExerciseCanonicalMuscle(exercise){
+ return smartCanonicalMuscle(exercise?.muscle_group)||smartCanonicalMuscle(exercise?.name)||null;
 }
 function smartCustomMusclesInOrder(raw){
  const normalized=smartNorm(raw);
@@ -13415,6 +13436,19 @@ function smartLevelExerciseSlots(muscle,level='advanced'){
  if(level==='intermediate')return big?3:2;
  return big?4:2;
 }
+function smartCustomExerciseSlots(muscle,days,level='advanced'){
+ const base=smartLevelExerciseSlots(muscle,level);
+ const frequency=(days||[]).filter(day=>day.muscles.includes(muscle)).length;
+ return level==='advanced'&&SMART_BIG_MUSCLES.has(muscle)&&frequency===1?5:base;
+}
+function smartCustomSessionSeries(muscle,day,days,priorities=[],level='advanced'){
+ const occurrences=(days||[]).filter(d=>d.muscles.includes(muscle));
+ const index=occurrences.findIndex(d=>d.day===day.day);
+ if(index<0)return 0;
+ const priority=(priorities||[]).find(p=>p?.muscle===muscle);
+ const bonus=priority?smartClamp(Number(priority.bonus)||1,1,2):0;
+ return smartCustomExerciseSlots(muscle,days,level)*3+Math.floor(bonus/occurrences.length)+(index<bonus%occurrences.length?1:0);
+}
 function smartLevelVolumeLabel(level='advanced'){
  if(level==='beginner')return 'Principiante · grandes 2 ejercicios · pequeños 1 por sesión';
  if(level==='intermediate')return 'Intermedio · grandes 3 ejercicios · pequeños 2 por sesión';
@@ -13448,14 +13482,14 @@ function smartPlannedExerciseCount(day,days,priorities=[],volumeProfile='male',l
 function smartDayTotalSets(day,days,priorities=[],volumeProfile='male',level='advanced'){
  return day.muscles.reduce((total,muscle)=>total+smartSessionSeries(muscle,day,days,priorities,volumeProfile,level),0);
 }
-function smartBuildDayExercises(day,days,level,prescription,restSeconds,priorities=[],volumeProfile='male',exerciseStyle='standard'){
+function smartBuildDayExercises(day,days,level,prescription,restSeconds,priorities=[],volumeProfile='male',exerciseStyle='standard',customMode=false){
  const exercises=[];
  const dayUsed=new Set();
  for(const muscle of day.muscles){
-  const sessionSeries=smartSessionSeries(muscle,day,days,priorities,volumeProfile,level);
+  const sessionSeries=customMode?smartCustomSessionSeries(muscle,day,days,priorities,level):smartSessionSeries(muscle,day,days,priorities,volumeProfile,level);
   if(sessionSeries<=0)continue;
   const choices=[];
-  const slots=smartExerciseSlots(muscle,sessionSeries,level);
+  const slots=customMode?smartCustomExerciseSlots(muscle,days,level):smartExerciseSlots(muscle,sessionSeries,level);
   for(let i=0;i<slots;i++){
    const ex=smartFindExerciseByMuscle(muscle,dayUsed,level,day.day,exerciseStyle,days.filter(d=>d.muscles.includes(muscle)).findIndex(d=>d.day===day.day));
    if(!ex)break;
@@ -13712,7 +13746,7 @@ function smartBeginnerExerciseAllowed(exercise,muscle){
  return /maquina|machine/.test(equipment)&&!/barra|mancuerna|libre/.test(equipment);
 }
 function smartFindExerciseByMuscle(muscle,used,level='beginner',dayNumber=1,exerciseStyle='standard',occurrenceIndex=null){
- const exact=routineExerciseLibrary.filter(e=>smartCanonicalMuscle(e.muscle_group)===smartCanonicalMuscle(muscle)&&!used.has(e.id)&&(exerciseStyle!=='incline_pulldown'||!/^press banca con barra$/.test(smartNorm(e.name)))&&(level!=='beginner'||smartBeginnerExerciseAllowed(e,muscle)));
+ const exact=routineExerciseLibrary.filter(e=>smartExerciseCanonicalMuscle(e)===smartCanonicalMuscle(muscle)&&!used.has(e.id)&&(exerciseStyle!=='incline_pulldown'||!/^press banca con barra$/.test(smartNorm(e.name)))&&(level!=='beginner'||smartBeginnerExerciseAllowed(e,muscle)));
  if(!exact.length)return null;
  let priority=(smartExercisePriority[level]||smartExercisePriority.beginner)[muscle]||[];
  let styledPriority=false;
