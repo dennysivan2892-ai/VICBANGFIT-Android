@@ -107,6 +107,16 @@ const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/st
  assert.ok(window.calls.includes('verified'));assert.ok(window.calls.includes('sync_shared_routine'));
  assert.equal(window.calls.includes('activate_routine_block'),false);
  assert.equal(window.calls.includes('notification'),false);
+ // A recovered local copy may contain IDs from a partial save. IDs that are
+ // no longer active in the current day must be cleared so the retry inserts
+ // the complete exercise instead of silently updating zero rows.
+ const recoveryRow=one('.routine-exercise-row');
+ recoveryRow.dataset.weId='stale-exercise';recoveryRow.dataset.setIds='["stale-set"]';
+ run('reconcileRoutineRecoveryRowIds([document.querySelector(".routine-exercise-row")],[{id:"another-active-exercise"}])');
+ assert.equal(recoveryRow.dataset.weId,'');assert.equal(recoveryRow.dataset.setIds,'[]');
+ recoveryRow.dataset.weId='active-exercise';recoveryRow.dataset.setIds='["active-set"]';
+ run('reconcileRoutineRecoveryRowIds([document.querySelector(".routine-exercise-row")],[{id:"active-exercise"}])');
+ assert.equal(recoveryRow.dataset.weId,'active-exercise');assert.equal(recoveryRow.dataset.setIds,'["active-set"]');
  run(`editingRoutineId='active';planningDraftState.training={id:'private',version:1};routinePlanningSaveUI()`);
  assert.equal(el('saveRoutineBtn').textContent,'Guardar borrador');
  assert.equal(one('#routineBuilderModal .planning-activate').hidden,false);
