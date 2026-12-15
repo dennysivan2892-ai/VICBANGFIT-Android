@@ -4242,6 +4242,7 @@ input:not([type="checkbox"]):not([type="radio"]):focus,select:focus,textarea:foc
         <div class="field"><label>Distribución muscular</label><select id="routineAutoVolumeProfile" onchange="routineUpdateVolumeProfileCopy()"><option value="male">Equilibrado</option><option value="female_lower">Prioridad pierna y glúteos</option><option value="female_balanced">Equilibrado · mismos ejercicios</option></select></div>
         <div class="field"><label>Frecuencia de todos los grupos</label><select id="routineAutoFrequency"><option value="1">1 día por semana</option><option value="2" selected>2 días por semana</option><option value="3">3 días por semana</option></select></div>
         <div class="field"><label>Selección de ejercicios</label><select id="routineAutoExerciseStyle"><option value="standard">General</option><option value="incline_pulldown">Inclinados, máquinas y jalones</option></select></div>
+        <div class="field"><label>Aplicar el cambio</label><select id="routineAutoApplyMode"><option value="reorganize" selected>Reorganizar la rutina actual</option><option value="replace">Generar una rutina nueva</option></select><div class="muted tiny">Reorganizar conserva ejercicios, series, repeticiones, RIR, descansos y técnicas; solo cambia su distribución por días.</div></div>
         <div class="field"><label>Prioridad 1</label><select id="routineAutoPriorityOne"><option value="">Sin prioridad</option><option>Pecho</option><option>Espalda</option><option>Hombros</option><option>Bíceps</option><option>Tríceps</option><option>Cuádriceps</option><option>Femoral</option><option>Glúteos</option><option>Gemelos</option><option>Abdominales</option></select></div>
         <div class="field"><label>Frecuencia</label><select id="routineAutoFrequencyOne"><option value="1">F1</option><option value="2" selected>F2</option><option value="3">F3</option></select></div>
         <div class="field"><label>Series extra prioridad 1</label><select id="routineAutoBonusOne"><option value="1">+1 serie semanal</option><option value="2" selected>+2 series semanales</option></select></div>
@@ -7459,6 +7460,32 @@ function routineBuilderPriorities(){
   {muscle:document.getElementById('routineAutoPriorityTwo')?.value||'',frequency:Number(document.getElementById('routineAutoFrequencyTwo')?.value)||2,bonus:Number(document.getElementById('routineAutoBonusTwo')?.value)||1}
  ].filter(x=>x.muscle).filter((x,i,a)=>a.findIndex(y=>y.muscle===x.muscle)===i);
 }
+function routineReorganizeCurrentExercises(split){
+ const rows=[...document.querySelectorAll('#routineDays .routine-exercise-row')];
+ if(!rows.length)return false;
+ const libraryById=new Map(routineExerciseLibrary.map(ex=>[String(ex.id),ex]));
+ const assignments=split.map(()=>[]),muscleLoads=split.map(()=>new Map());
+ for(const row of rows){
+  const exercise=libraryById.get(String(row.querySelector('.re-exercise')?.value||''));
+  const muscle=exercise?.muscle_group||'';
+  let candidates=split.map((day,index)=>day.muscles.some(m=>smartNorm(m)===smartNorm(muscle))?index:-1).filter(index=>index>=0);
+  if(!candidates.length)candidates=split.map((_,index)=>index);
+  const target=candidates.sort((a,b)=>(muscleLoads[a].get(muscle)||0)-(muscleLoads[b].get(muscle)||0)||assignments[a].length-assignments[b].length||a-b)[0];
+  assignments[target].push(row);muscleLoads[target].set(muscle,(muscleLoads[target].get(muscle)||0)+1);
+ }
+ const wrap=document.getElementById('routineDays');wrap.innerHTML='';routineDayCounter=0;
+ split.forEach((day,index)=>{
+  addRoutineDay({name:day.name,cardio_enabled:true});
+  const editor=wrap.lastElementChild;
+  editor.querySelector('.routine-cardio-enabled').value='0';
+  editor.querySelector('.routine-cardio-editor').classList.remove('active');
+  editor.querySelector('.routine-cardio-add').textContent='＋ Añadir cardio';
+  const container=editor.querySelector('.routine-exercises');
+  assignments[index].forEach(row=>container.appendChild(row));
+  refreshRoutineExerciseOrder(container);
+ });
+ return true;
+}
 function generateRoutineStructureFromBuilder(){
  if(currentProfile?.role!=='trainer')return;
  const days=smartClamp(Number(document.getElementById('routineAutoDays')?.value)||4,1,6);
@@ -7466,15 +7493,23 @@ function generateRoutineStructureFromBuilder(){
  const customSplit=document.getElementById('routineCustomSplit')?.value||'';
  const volumeProfile=document.getElementById('routineAutoVolumeProfile')?.value||'male';
  const exerciseStyle=document.getElementById('routineAutoExerciseStyle')?.value||'standard';
+ const applyMode=document.getElementById('routineAutoApplyMode')?.value||'reorganize';
  const frequency=Number(document.getElementById('routineAutoFrequency')?.value)||2;
  const priorities=routineBuilderPriorities();
- const existing=document.querySelectorAll('#routineDays .routine-day-editor').length;
- if(existing>0&&!confirm('Esto sustituirá la estructura que aparece ahora en el editor. ¿Continuar?'))return;
+ const existing=document.querySelectorAll('#routineDays .routine-exercise-row').length;
  const goalType=smartGoalType(document.getElementById('routineGoal')?.value||'Hipertrofia');
  const level=document.getElementById('routineAutoLevel')?.value||'beginner';
  const prescription=smartPrescription(goalType,level);
  const split=smartSplit(days,system,priorities,volumeProfile,frequency,customSplit);
  if(system==='custom'&&!split.length){setAuthMessage('routineMsg','Añade al menos un grupo muscular válido en la distribución personalizada.');return}
+ if(existing>0&&applyMode==='reorganize'){
+  if(!confirm('Se conservarán todos los ejercicios y sus ajustes, pero se redistribuirán entre los nuevos días. ¿Continuar?'))return;
+  routineReorganizeCurrentExercises(split);
+  smartRenderVolumeSummary(split,priorities,volumeProfile,level,exerciseStyle);
+  setAuthMessage('routineMsg','Rutina actual reorganizada. Se conservaron ejercicios, series, repeticiones, RIR, descansos y técnicas. Revisa la distribución antes de guardar.');
+  toast('Rutina actual reorganizada ✓');return;
+ }
+ if(existing>0&&!confirm('Se eliminará la estructura actual del editor y se generará una rutina nueva. ¿Continuar?'))return;
  routineDayCounter=0;document.getElementById('routineDays').innerHTML='';
  split.forEach(d=>{
   const exercises=smartBuildDayExercises(d,split,level,prescription,90,priorities,volumeProfile,exerciseStyle);
