@@ -13221,7 +13221,9 @@ function editLoadProgressionRoutine(){
 
 let smartTrainingPlan=null;
 
-function smartNorm(v){return String(v||'').trim().toLowerCase()}
+function smartNorm(v){
+ return String(v||'').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+}
 function smartClamp(n,min,max){return Math.max(min,Math.min(max,n))}
 function smartLevel(experience){
  const x=smartNorm(experience);
