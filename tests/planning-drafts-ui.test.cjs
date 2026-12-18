@@ -106,12 +106,12 @@ const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/st
  run('generateRoutineStructureFromBuilder()');
  const totals={},frequency={};
  for(const day of window.document.querySelectorAll('#routineDays .routine-day-editor')){
-  const rows=[...day.querySelectorAll('.routine-exercise-row')];assert.ok(rows.length>=5&&rows.length<=7);
+  const rows=[...day.querySelectorAll('.routine-exercise-row')];assert.ok(rows.length>=5&&rows.length<=18);
   const muscles=new Set();
   for(const row of rows){const exercise=library.find(e=>e.id===row.querySelector('.re-exercise').value);muscles.add(exercise.muscle_group);totals[exercise.muscle_group]=(totals[exercise.muscle_group]||0)+Number(row.querySelector('.re-sets').value);assert.equal(row.querySelector('.re-thumb img').getAttribute('src'),exercise.image_url);}
   muscles.forEach(m=>frequency[m]=(frequency[m]||0)+1);
  }
- Object.entries(frequency).forEach(([muscle,count])=>assert.equal(count,2,muscle));assert.equal(totals.Abdominales,4);assert.equal(totals.Pecho,10);assert.equal(totals.Espalda,10);
+ Object.entries(frequency).forEach(([muscle,count])=>assert.equal(count,2,muscle));assert.equal(totals.Abdominales,4);assert.equal(totals.Pecho,16);assert.equal(totals.Espalda,16);assert.equal(totals.Bíceps,8);assert.equal(totals.Tríceps,8);
  await run('saveRoutine()');const generatedId=window.rows.filter(r=>r.kind==='training').at(-1).id;
  await run(`closeRoutineBuilder();openPlanningDraft('training','${generatedId}')`);
  assert.equal(el('routineAutoFrequency').value,'2');assert.equal(el('routineAutoExerciseStyle').value,'incline_pulldown');assert.equal(el('routineAutoVolumeProfile').value,'female_balanced');

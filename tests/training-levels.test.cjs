@@ -23,12 +23,12 @@ for(const level of ['beginner','intermediate','advanced']){
  for(const profile of ['male','female_lower','female_balanced']){
   for(const muscle of ['Pecho','Espalda','Cuádriceps','Femoral','Glúteos','Bíceps','Tríceps','Hombros','Gemelos','Abdominales']){
    const big=['Pecho','Espalda','Cuádriceps','Femoral','Glúteos'].includes(muscle);
-   const slots=level==='beginner'?(big?2:1):level==='intermediate'?(big?3:2):(big?4:2);
+   const weekly=muscle==='Abdominales'?4:big?(level==='beginner'?12:level==='intermediate'?14:16):(level==='beginner'?6:8);
    for(const frequency of [1,2,3]){
     Object.assign(ctx,{muscle,profile,level,frequency,days:Array.from({length:frequency},(_,i)=>({day:i+1,muscles:[muscle]}))});
-    assert.equal(vm.runInContext('smartWeeklySeries(muscle,[],profile,level,frequency)',ctx),slots*3*frequency);
-    assert.equal(vm.runInContext('days.reduce((sum,day)=>sum+smartSessionSeries(muscle,day,days,[],profile,level),0)',ctx),slots*3*frequency);
-    assert.equal(vm.runInContext("days.reduce((sum,day)=>sum+smartSessionSeries(muscle,day,days,[{muscle,bonus:2}],profile,level),0)",ctx),slots*3*frequency+2);
+    assert.equal(vm.runInContext('smartWeeklySeries(muscle,[],profile,level,frequency)',ctx),weekly);
+    assert.equal(vm.runInContext('days.reduce((sum,day)=>sum+smartSessionSeries(muscle,day,days,[],profile,level),0)',ctx),weekly);
+    assert.equal(vm.runInContext("days.reduce((sum,day)=>sum+smartSessionSeries(muscle,day,days,[{muscle,bonus:2}],profile,level),0)",ctx),weekly+2);
    }
   }
  }
@@ -36,7 +36,7 @@ for(const level of ['beginner','intermediate','advanced']){
 assert.equal((html.match(/id="routineAutoLevel"/g)||[]).length,1);
 assert.ok(html.indexOf('id="routineAutoLevel"')<html.indexOf('id="routineSystemBox"'));
 assert.ok(html.includes("routineReorganizeCurrentExercises(split,level,customLimits,prescription,priorities,volumeProfile,exerciseStyle)"));
-assert.ok(html.includes("const limit=enforceCustomLimits?smartCustomExerciseSlots(muscle,split,level):Number.POSITIVE_INFINITY"));
+assert.ok(html.includes("const limit=enforceCustomLimits?smartCustomExerciseSlots(muscle,split,level):smartExerciseSlots"));
 assert.ok(html.includes("ejercicios sobrantes retirados"));
 assert.ok(html.includes("const customLimits=system==='custom'"));
 console.log('PASS: all levels and profiles, exact weekly totals across sessions, editable priorities, prominent level selector.');
@@ -82,7 +82,7 @@ for(const count of [3,4,5,6]){
  assert.equal(core.length,2);
  if(count>=4)assert.ok(core.every(d=>!d.muscles.some(m=>['Glúteos','Cuádriceps','Femoral'].includes(m))));
  ctx.split=split;
- assert.ok(run("split.every(d=>smartPlannedExerciseCount(d,split,[],'female_lower','advanced')===d.muscles.reduce((n,m)=>n+(SMART_BIG_MUSCLES.has(m)?4:2),0))"));
+ assert.ok(run("split.every(d=>smartPlannedExerciseCount(d,split,[],'female_lower','advanced')===d.muscles.reduce((n,m)=>n+(m==='Abdominales'?1:SMART_BIG_MUSCLES.has(m)?4:2),0))"));
 }
 console.log('PASS: exact frequency two, core exercises away from leg days, complete lower-profile exercise counts.');
 
@@ -96,8 +96,7 @@ for(const system of ['recommended']){
  for(const muscle of ['Pecho','Espalda','Hombros','Bíceps','Tríceps','Cuádriceps','Femoral','Glúteos','Gemelos','Aductores','Abdominales'])assert.equal(split.filter(d=>d.muscles.includes(muscle)).length,2,system+' '+muscle);
  ctx.split=split;
  assert.ok(run("split.every(d=>smartPlannedExerciseCount(d,split,[],'female_balanced','advanced')>=8&&smartPlannedExerciseCount(d,split,[],'female_balanced','advanced')<=18)"));
- assert.ok(run("split.every(d=>smartDayTotalSets(d,split,[],'female_balanced','advanced')===smartPlannedExerciseCount(d,split,[],'female_balanced','advanced')*3)"));
- assert.equal(run("split.reduce((n,d)=>n+smartSessionSeries('Abdominales',d,split,[],'female_balanced','advanced')*(d.muscles.includes('Abdominales')?1:0),0)"),12);
+ assert.equal(run("split.reduce((n,d)=>n+smartSessionSeries('Abdominales',d,split,[],'female_balanced','advanced')*(d.muscles.includes('Abdominales')?1:0),0)"),4);
 }
 // Explicit systems must retain their selected identity instead of being
 // replaced by the generic balanced five-day template.
@@ -122,7 +121,7 @@ const noSeparator=run("smartSplit(2,'custom',[],'male',2,'Día 1: Pecho Tríceps
 assert.deepEqual(Array.from(noSeparator.map(d=>d.name)),['Pecho + Tríceps','Espalda + Bíceps']);
 const aliases=run("smartSplit(3,'custom',[],'male',2,'Día 1: Tríceps Pectoral\\nDía 2: Deltoides anterior Femoral\\nDía 3: Torso')");
 assert.deepEqual(Array.from(aliases.map(d=>d.name)),['Tríceps + Pecho','Hombros + Femoral','Pecho + Espalda + Hombros + Bíceps + Tríceps']);
-assert.ok(html.includes("if(!candidates.length&&enforceCustomLimits)"));
+assert.ok(html.includes("if(!candidates.length){omitted.push"));
 // Explicit priorities override the general frequency without multiplying weekly sets.
 for(const frequency of [1,2,3]){
  ctx.frequency=frequency;
@@ -146,7 +145,8 @@ run("routineExerciseLibrary=[{id:'lateral',name:'Elevaciones laterales',muscle_g
 assert.equal(run("smartFindExerciseByMuscle('Hombros',new Set(),'advanced').id"),'lateral');
 console.log('PASS: balanced five-day F2 across every muscle, useful session lengths, exercise based weekly totals, global frequency and separate exercise style.');
 
-// Full libraries generate distinct four/two exercises on BOTH F2 days for every profile.
+// Full libraries generate distinct exercises on both F2 days and distribute the
+// weekly target without exceeding it.
 for(const muscle of ['Pecho','Espalda','Cuádriceps','Femoral','Glúteos','Bíceps','Tríceps','Gemelos']){
  const big=['Pecho','Espalda','Cuádriceps','Femoral','Glúteos'].includes(muscle);
  ctx.muscle=muscle;
@@ -156,10 +156,12 @@ for(const muscle of ['Pecho','Espalda','Cuádriceps','Femoral','Glúteos','Bíce
   const count=level==='beginner'?(big?2:1):level==='intermediate'?(big?3:2):(big?4:2);
   Object.assign(ctx,{profile,level,days:[1,2].map(day=>({day,muscles:[muscle]}))});
   const results=run("days.map(day=>smartBuildDayExercises(day,days,level,smartPrescription('muscle',level),90,[],profile))");
-  for(const rows of results){assert.equal(rows.length,count);assert.equal(new Set(rows.map(x=>x.exercise_id)).size,count);assert.ok(rows.every(x=>x.sets.length===3));}
+  for(const rows of results){assert.equal(rows.length,count);assert.equal(new Set(rows.map(x=>x.exercise_id)).size,count);}
+  const expected=big?(level==='beginner'?12:level==='intermediate'?14:16):(level==='beginner'?6:8);
+  assert.equal(results.flat().reduce((sum,row)=>sum+row.sets.length,0),expected);
  }
 }
-console.log('PASS: four exercises per large group and two per small group each session, equal profiles, distinct compatible exercises, three editable sets.');
+console.log('PASS: weekly volume targets are distributed across F2 sessions without exceeding the cap.');
 
 // Custom F1 is mandatory, ordered and allows five advanced exercises for a large muscle.
 run(`routineExerciseLibrary=[
