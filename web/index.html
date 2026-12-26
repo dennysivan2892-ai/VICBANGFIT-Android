@@ -5057,10 +5057,12 @@ async function enterApp(user){
 
  const {data:details,error:detailsError}=await sb
   .from('client_details')
-  .select('current_weight_kg,goal')
+  .select('current_weight_kg,goal,sex')
   .eq('user_id',user.id)
   .maybeSingle();
 
+ // Use the profile's explicitly saved value only; never infer from a name.
+ if(currentProfile?.id===user.id)currentProfile.exercisePhotoSex=detailsError?'':exercisePhotoSex(details?.sex);
  if(!detailsError && details?.current_weight_kg){
   document.getElementById('myWeight').textContent=details.current_weight_kg+' kg';
  }
@@ -6532,11 +6534,171 @@ let routineDayCounter=0;
 let editingRoutineId=null;
 function escHtml(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 
-function exerciseThumbHtml(ex,sizeClass=''){
- const url=String(ex?.image_url||'').trim(),label=escHtml(ex?.name||'Ejercicio');
+function exerciseThumbHtml(ex,sizeClass='',photoSex=''){
+ const url=resolveExercisePhotoUrl(ex,photoSex),label=escHtml(ex?.name||'Ejercicio');
  // Prefer photographs everywhere. Keep a neutral status, never a generic exercise logo.
  const photo=url?'<img class="exercise-thumb-photo" src="'+escHtml(url)+'" alt="'+label+'" loading="lazy" decoding="async" onload="this.classList.add(\'is-ready\')" onerror="this.classList.remove(\'is-ready\');this.hidden=true;this.previousElementSibling.textContent=\'Sin foto\'">':'';
  return '<span class="exercise-thumb '+escHtml(sizeClass)+'" role="img" aria-label="'+label+'" title="'+label+'"><span class="exercise-photo-status placeholder" aria-hidden="true">'+(url?'Cargando…':'Sin foto')+'</span>'+photo+'</span>';
+}
+
+
+/* Photo variants are read-only presentation assets. IDs, plans, and the original image_url are unchanged. */
+const VIC_EXERCISE_BASE_PHOTOS='https://dennysivan2892-ai.github.io/VICBANGFIT-Downloads/exercise-photos/v1/';
+const VIC_EXERCISE_OTHER_PHOTOS='https://dennysivan2892-ai.github.io/VICBANGFIT-Downloads/exercise-photos/gender-v1/';
+const VIC_EXERCISE_PHOTO_ORIGINAL_SEX=Object.freeze({
+ "abduccion-de-cadera-en-maquina.svg":"female",
+ "abduccion-de-cadera-en-polea.svg":"female",
+ "aduccion-de-cadera-en-maquina.svg":"female",
+ "aperturas-con-mancuernas.svg":"female",
+ "aperturas-en-polea.svg":"male",
+ "aperturas-inclinadas-con-mancuernas.svg":"male",
+ "buenos-dias.svg":"male",
+ "burpee.svg":"female",
+ "cruce-de-poleas-alto.svg":"male",
+ "cruce-de-poleas-bajo.svg":"male",
+ "crunch-abdominal.svg":"male",
+ "crunch-en-polea.svg":"male",
+ "crunch-inverso.svg":"female",
+ "curl-21.svg":"male",
+ "curl-alterno-con-mancuernas.svg":"male",
+ "curl-arana.svg":"male",
+ "curl-bayesiano.svg":"female",
+ "curl-concentrado-con-mancuerna.svg":"male",
+ "curl-en-polea-baja.svg":"male",
+ "curl-femoral-de-pie-unilateral.svg":"female",
+ "curl-femoral-sentado.svg":"female",
+ "curl-femoral-tumbado.svg":"male",
+ "curl-inclinado.svg":"male",
+ "curl-martillo-cruzado.svg":"male",
+ "curl-martillo.svg":"male",
+ "curl-predicador.svg":"male",
+ "curl-unilateral-en-polea.svg":"female",
+ "curl-zottman.svg":"male",
+ "dead-bug.svg":"male",
+ "dominadas-neutras.svg":"male",
+ "dominadas-supinas.svg":"female",
+ "dominadas.svg":"male",
+ "elevacion-de-gemelo-unilateral.svg":"female",
+ "elevacion-de-gemelos-de-pie.svg":"female",
+ "elevacion-de-gemelos-en-prensa.svg":"female",
+ "elevacion-de-gemelos-sentado.svg":"male",
+ "elevacion-de-piernas-colgado.svg":"male",
+ "elevacion-de-piernas.svg":"male",
+ "elevacion-frontal-con-disco.svg":"male",
+ "elevacion-lateral-en-maquina.svg":"female",
+ "elevacion-lateral-inclinada.svg":"male",
+ "elevacion-lateral-sentado.svg":"female",
+ "elevaciones-laterales-en-polea.svg":"female",
+ "elevaciones-laterales.svg":"male",
+ "empuje-de-trineo.svg":"male",
+ "extension-de-cuadriceps-unilateral.svg":"male",
+ "extension-de-cuadriceps.svg":"male",
+ "extension-de-triceps-en-polea.svg":"male",
+ "extension-lumbar-en-banco-de-45-grados.svg":"male",
+ "extension-por-encima-de-la-cabeza-con-cuerda.svg":"male",
+ "extension-unilateral-de-triceps-con-mancuerna.svg":"female",
+ "extension-unilateral-en-polea.svg":"male",
+ "face-pull.svg":"male",
+ "farmer-walk.svg":"male",
+ "flexiones-con-lastre.svg":"male",
+ "flexiones.svg":"male",
+ "fondos-en-paralelas.svg":"male",
+ "fondos-entre-bancos.svg":"male",
+ "fondos-para-pecho.svg":"female",
+ "hip-thrust-con-barra.svg":"female",
+ "hip-thrust-en-maquina.svg":"female",
+ "hip-thrust-unilateral.svg":"female",
+ "jalon-al-pecho-agarre-supino.svg":"female",
+ "jalon-al-pecho.svg":"male",
+ "jalon-con-brazos-rectos.svg":"male",
+ "jalon-neutro.svg":"female",
+ "jalon-unilateral-en-polea.svg":"male",
+ "jm-press.svg":"male",
+ "kettlebell-swing.svg":"male",
+ "nordic-curl.svg":"male",
+ "pajaros-en-peck-deck.svg":"male",
+ "pajaros.svg":"female",
+ "pallof-press.svg":"male",
+ "patada-de-gluteo-en-polea.svg":"female",
+ "peso-muerto-con-barra-hexagonal.svg":"male",
+ "peso-muerto-convencional.svg":"female",
+ "peso-muerto-rumano-con-barra.svg":"male",
+ "peso-muerto-rumano-con-mancuernas.svg":"female",
+ "peso-muerto-rumano-unilateral-con-mancuernas.svg":"female",
+ "peso-muerto-sumo.svg":"male",
+ "plancha-frontal.svg":"male",
+ "plancha-lateral.svg":"male",
+ "prensa-inclinada.svg":"male",
+ "prensa-unilateral.svg":"male",
+ "press-arnold.svg":"female",
+ "press-banca-con-barra.svg":"male",
+ "press-cerrado.svg":"male",
+ "press-convergente.svg":"male",
+ "press-declinado-con-barra.svg":"male",
+ "press-declinado-con-mancuernas.svg":"male",
+ "press-en-maquina.svg":"female",
+ "press-frances-con-barra-z.svg":"male",
+ "press-hombros-con-mancuernas.svg":"male",
+ "press-inclinado-con-barra.svg":"male",
+ "press-inclinado-con-mancuernas.svg":"female",
+ "press-inclinado-convergente-en-maquina.svg":"male",
+ "press-inclinado-en-multipower.svg":"male",
+ "press-militar-sentado-con-barra.svg":"male",
+ "press-plano-con-mancuernas.svg":"male",
+ "press-plano-en-multipower.svg":"male",
+ "press-unilateral-en-maquina.svg":"male",
+ "press-unilateral-landmine.svg":"female",
+ "puente-de-gluteo.svg":"female",
+ "pull-through.svg":"female",
+ "pullover-con-mancuerna.svg":"male",
+ "rack-pull.svg":"male",
+ "remo-al-menton-con-cuerda.svg":"male",
+ "remo-con-barra.svg":"male",
+ "remo-con-mancuerna.svg":"female",
+ "remo-en-maquina.svg":"male",
+ "remo-gironda.svg":"male",
+ "remo-meadows.svg":"male",
+ "remo-pecho-apoyado-con-mancuernas.svg":"male",
+ "remo-pendlay.svg":"male",
+ "remo-t.svg":"male",
+ "remo-unilateral-en-polea.svg":"female",
+ "rueda-abdominal.svg":"male",
+ "sentadilla-espanola.svg":"female",
+ "sentadilla-frontal.svg":"male",
+ "sentadilla-goblet.svg":"female",
+ "sentadilla-hack.svg":"male",
+ "sentadilla-sumo.svg":"female",
+ "sentadilla-trasera.svg":"female",
+ "sissy-squat.svg":"male",
+ "step-up.svg":"female",
+ "thruster.svg":"female",
+ "y-raise-en-banco-inclinado.svg":"female",
+ "zancada-bulgara.svg":"male",
+ "zancada-caminando.svg":"female",
+ "zancada-inversa-con-mancuernas.svg":"male",
+ "zancada-lateral.svg":"male"
+});
+function exercisePhotoSex(value){return value==='male'||value==='female'?value:''}
+function resolveExercisePhotoUrl(ex,photoSex){
+ const url=String(ex?.image_url||'').trim(),sex=exercisePhotoSex(photoSex);
+ if(!sex||!url.startsWith(VIC_EXERCISE_BASE_PHOTOS))return url;
+ const asset=url.slice(VIC_EXERCISE_BASE_PHOTOS.length);
+ const original=Object.hasOwn(VIC_EXERCISE_PHOTO_ORIGINAL_SEX,asset)?VIC_EXERCISE_PHOTO_ORIGINAL_SEX[asset]:'';
+ return original&&original!==sex?VIC_EXERCISE_OTHER_PHOTOS+asset:url;
+}
+function exercisePhotoSexForClient(clientId){
+ if(!clientId||!currentProfile)return '';
+ if(currentProfile.role==='client')return String(currentProfile.id)===String(clientId)?exercisePhotoSex(currentProfile.exercisePhotoSex):'';
+ if(currentProfile.role==='trainer')return exercisePhotoSex(clients.find(c=>String(c.id)===String(clientId))?.gender);
+ return '';
+}
+function routineEditorPhotoSex(){return exercisePhotoSexForClient(document.getElementById('routineClient')?.value)}
+function refreshRoutineExercisePhotos(){
+ const sex=routineEditorPhotoSex();
+ document.querySelectorAll('#routineBuilderModal .routine-exercise-row').forEach(row=>{
+  const id=row.querySelector('.re-exercise')?.value,host=row.querySelector('.re-thumb');
+  if(host)host.innerHTML=exerciseThumbHtml(routineExerciseLibrary.find(e=>e.id===id)||{},'',sex);
+ });
 }
 
 function formatRoutineSetMeta(sets){
@@ -6729,7 +6891,7 @@ function renderTrainerRoutines(){
      <div class="real-routine-day-head"><div class="real-routine-day-title"><span class="real-routine-day-number">DÍA ${Number(d.day_number)||1}</span><span class="real-routine-day-name">${escHtml(d.name||'Entrenamiento')}</span></div><span class="pill">${(d.exercises||[]).length} ejercicio${(d.exercises||[]).length===1?'':'s'}${d.cardio_enabled?' + cardio':''}</span></div>
      <div class="real-routine-day-body">
      ${workoutScheduleText(d)?`<div class="workout-schedule-badge">🔔 ${escHtml(workoutScheduleText(d))}</div>`:''}
-     ${(d.exercises||[]).length?d.exercises.map(ex=>`<div class="real-routine-exercise"><div class="exercise-routine-line">${exerciseThumbHtml(ex)}<div class="exercise-routine-copy"><b>${escHtml(ex.name||'Ejercicio')}</b><div class="meta">${escHtml(formatRoutineSetMeta(ex.sets))}${ex.muscle_group?' · '+escHtml(ex.muscle_group):''}${ex.rest_seconds!=null?' · Descanso '+escHtml(String(ex.rest_seconds))+' s':''}</div>${techniqueBadgeHtml(ex.notes)}${guideButtonHtml(ex,currentProfile.id,r.client_id,true)}</div></div></div>`).join(''):d.cardio_enabled?'':'<div class="muted tiny" style="margin-top:8px">Sin ejercicios.</div>'}
+     ${(d.exercises||[]).length?d.exercises.map(ex=>`<div class="real-routine-exercise"><div class="exercise-routine-line">${exerciseThumbHtml(ex,'',exercisePhotoSexForClient(r.client_id))}<div class="exercise-routine-copy"><b>${escHtml(ex.name||'Ejercicio')}</b><div class="meta">${escHtml(formatRoutineSetMeta(ex.sets))}${ex.muscle_group?' · '+escHtml(ex.muscle_group):''}${ex.rest_seconds!=null?' · Descanso '+escHtml(String(ex.rest_seconds))+' s':''}</div>${techniqueBadgeHtml(ex.notes)}${guideButtonHtml(ex,currentProfile.id,r.client_id,true)}</div></div></div>`).join(''):d.cardio_enabled?'':'<div class="muted tiny" style="margin-top:8px">Sin ejercicios.</div>'}
      ${cardioPrescriptionHtml(d)}</div>
     </div>`).join(''):'<div class="muted tiny">Esta rutina todavía no tiene días configurados.</div>'}
   </div>`).join('');
@@ -6934,7 +7096,7 @@ function renderClientRoutines(){
      <div class="real-routine-day-head"><div class="real-routine-day-title"><span class="real-routine-day-number">DÍA ${Number(d.day_number)||1}</span><span class="real-routine-day-name">${escHtml(d.name||'Entrenamiento')}</span></div><span class="pill">${(d.exercises||[]).length} ejercicio${(d.exercises||[]).length===1?'':'s'}${d.cardio_enabled?' + cardio':''}</span></div>
      <div class="real-routine-day-body">
      ${workoutScheduleText(d)?`<div class="workout-schedule-badge">🔔 ${escHtml(workoutScheduleText(d))}</div>`:''}
-     ${(d.exercises||[]).length?[...(d.exercises||[])].sort((a,b)=>(a.exercise_order||0)-(b.exercise_order||0)).map(ex=>`<div class="real-routine-exercise"><div class="exercise-routine-line">${exerciseThumbHtml(ex)}<div class="exercise-routine-copy"><b>${escHtml(ex.name||'Ejercicio')}</b><div class="meta">${escHtml(formatRoutineSetMeta(ex.sets))}${ex.muscle_group?' · '+escHtml(ex.muscle_group):''}${ex.rest_seconds!=null?' · Descanso '+escHtml(String(ex.rest_seconds))+' s':''}</div>${techniqueBadgeHtml(ex.notes)}${guideButtonHtml(ex,r.trainer_id,r.client_id)}</div></div></div>`).join(''):d.cardio_enabled?'':'<div class="muted tiny" style="margin-top:8px">Sin ejercicios.</div>'}
+     ${(d.exercises||[]).length?[...(d.exercises||[])].sort((a,b)=>(a.exercise_order||0)-(b.exercise_order||0)).map(ex=>`<div class="real-routine-exercise"><div class="exercise-routine-line">${exerciseThumbHtml(ex,'',exercisePhotoSexForClient(r.client_id))}<div class="exercise-routine-copy"><b>${escHtml(ex.name||'Ejercicio')}</b><div class="meta">${escHtml(formatRoutineSetMeta(ex.sets))}${ex.muscle_group?' · '+escHtml(ex.muscle_group):''}${ex.rest_seconds!=null?' · Descanso '+escHtml(String(ex.rest_seconds))+' s':''}</div>${techniqueBadgeHtml(ex.notes)}${guideButtonHtml(ex,r.trainer_id,r.client_id)}</div></div></div>`).join(''):d.cardio_enabled?'':'<div class="muted tiny" style="margin-top:8px">Sin ejercicios.</div>'}
      ${cardioPrescriptionHtml(d)}
      <button class="btn" style="width:100%;margin-top:12px" type="button" onclick="openWorkoutSession('${r.id}','${d.id}')">▶ ${d.cardio_enabled&&!(d.exercises||[]).length?'Abrir sesión de cardio':'Registrar este entrenamiento'}</button></div>
    </div>`).join(''):'<div class="muted">Esta rutina todavía no tiene días configurados.</div>'}
@@ -7093,7 +7255,7 @@ function renderWorkoutSession(logs=[]){
  const body=document.getElementById('workoutSessionBody');
  body.innerHTML=`<div class="workout-session-summary"><b>${day.cardio_enabled&&!(day.exercises||[]).length?'Sesión de cardio pautada':'Registra lo que haces realmente'}</b><div class="muted tiny" style="margin-top:4px">${(day.exercises||[]).length?'Realiza todas las series pautadas. Anota solo el peso y las repeticiones de la última serie efectiva, sin contar el calentamiento. El RIR es opcional. Puedes desplegar las demás series si quieres más detalle. El progreso y el volumen corresponden a las series registradas.':'Realiza el cardio según la pauta de tu entrenador y finaliza la sesión al terminar.'}</div></div>${cardioPrescriptionHtml(day)}`+
  (day.exercises||[]).map(ex=>`<div class="workout-session-exercise">
-   <div class="workout-exercise-head">${exerciseThumbHtml(ex)}<div><h3>${escHtml(ex.name||'Ejercicio')}</h3><div class="meta">${ex.muscle_group?escHtml(ex.muscle_group):''}${ex.rest_seconds!=null?' · Descanso '+escHtml(String(ex.rest_seconds))+' segundos':''}</div>${techniqueBadgeHtml(ex.notes)}</div></div>
+   <div class="workout-exercise-head">${exerciseThumbHtml(ex,'',exercisePhotoSexForClient(routine.client_id))}<div><h3>${escHtml(ex.name||'Ejercicio')}</h3><div class="meta">${ex.muscle_group?escHtml(ex.muscle_group):''}${ex.rest_seconds!=null?' · Descanso '+escHtml(String(ex.rest_seconds))+' segundos':''}</div>${techniqueBadgeHtml(ex.notes)}</div></div>
    ${guideButtonHtml(ex,routine.trainer_id,routine.client_id)}
    ${workoutPreviousReference(ex)}
    <div class="workout-log-head"><span>Serie</span><span>Reps</span><span>Kg</span><span>RIR</span><span>Estado</span></div>
@@ -7374,6 +7536,7 @@ function routineUpdateVolumeProfileCopy(){
  if(copy)copy.textContent=smartVolumeProfileLabel(profile)+' · '+smartLevelVolumeLabel(level)+' · 3 series base editables';
 }
 async function routineSyncVolumeProfileForClient(){
+ refreshRoutineExercisePhotos();
  const clientId=document.getElementById('routineClient')?.value;
  const select=document.getElementById('routineAutoVolumeProfile');
  if(!clientId||!select||currentProfile?.role!=='trainer')return;
@@ -7632,7 +7795,7 @@ function addRoutineExercise(dayEl,exerciseData=null){
  dayEl.querySelector('.routine-exercises').appendChild(row);
  if(exerciseData?.exercise_id)row.querySelector('.re-exercise').value=exerciseData.exercise_id;
  const select=row.querySelector('.re-exercise');
- const refreshThumb=()=>{const ex=routineExerciseLibrary.find(e=>e.id===select.value)||{};const host=row.querySelector('.re-thumb');if(host)host.innerHTML=exerciseThumbHtml(ex)};
+ const refreshThumb=()=>{const ex=routineExerciseLibrary.find(e=>e.id===select.value)||{};const host=row.querySelector('.re-thumb');if(host)host.innerHTML=exerciseThumbHtml(ex,'',routineEditorPhotoSex())};
  select.addEventListener('change',refreshThumb);refreshThumb();
  const techniqueSelect=row.querySelector('.re-technique'),techniqueDetail=row.querySelector('.re-technique-detail');
  if(techniqueDetail&&prescription.detail===techniqueDefaultInstruction(prescription.technique))techniqueDetail.dataset.autoInstruction=prescription.detail;
@@ -11464,6 +11627,7 @@ async function saveClientPlanningProfileFromCheckin(trainerId,weight,sleep){
  if(error)throw error;
  const {error:dErr}=await sb.from('client_details').upsert({user_id:currentProfile.id,sex:fields.sex,height_cm:fields.height_cm,current_weight_kg:weight,goal:fields.primary_goal,updated_at:new Date().toISOString()},{onConflict:'user_id'});
  if(dErr)throw dErr;
+ currentProfile.exercisePhotoSex=exercisePhotoSex(fields.sex);
  checkinPlanningAssessment=data;
  return data;
 }
@@ -14467,6 +14631,7 @@ async function saveClientOnboarding(complete){
   if(error)throw error;
   const {error:detailsError}=await sb.from('client_details').upsert({user_id:currentProfile.id,sex:fields.sex||null,height_cm:fields.height_cm||null,current_weight_kg:fields.weight_kg||null,goal:fields.primary_goal||null,updated_at:new Date().toISOString()},{onConflict:'user_id'});
   if(detailsError)throw detailsError;
+  currentProfile.exercisePhotoSex=exercisePhotoSex(fields.sex);
   if(complete && (!data?.age_years||!data?.sex||!data?.height_cm||!data?.weight_kg))throw new Error('La evaluación se guardó incompleta. Revisa edad, sexo, altura y peso.');
   clientOnboardingRow=data;
   nutritionSafetyProfileCache.delete(String(currentProfile.id));
