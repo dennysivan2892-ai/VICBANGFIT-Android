@@ -5,7 +5,7 @@ const {chromium}=require('playwright');
 const html=readFileSync('web/index.html','utf8');
 const block=(start,end)=>html.slice(html.indexOf(start),html.indexOf(end,html.indexOf(start)));
 const dayCode=block('// BEGIN CLIENT MY DAY','// END CLIENT MY DAY');
-const visualCode=block('function exerciseVisual(', 'function formatRoutineSetMeta');
+const visualCode=block('function exerciseThumbHtml(', 'function formatRoutineSetMeta');
 const foodCode=block('function nutritionFoodVisual(', 'function nutritionSafetyFoodRowHtml');
 const catalogCode=block('const nutritionSubstitutionCatalog=','function nutritionSwapNormalize');
 const expansionCode=block('const VIC_EXERCISE_EXPANSION=','async function expandExerciseLibrary');
@@ -20,10 +20,8 @@ assert.equal(vm.runInContext("nutritionFoodVisual('Arroz basmati en crudo')",con
 assert.equal(vm.runInContext("nutritionFoodVisual('Merluza al horno')",context),'🐟');
 assert.equal(vm.runInContext("nutritionFoodVisual('Tortitas de arroz')",context),'🍘');
 assert.equal(vm.runInContext("nutritionFoodVisual('Jamón serrano magro')",context),'🥩');
-assert.match(vm.runInContext("exerciseVisual({name:'Curl bayesiano'})",context),/data-exercise-icon="bayesian-curl"/);
-assert.match(vm.runInContext("exerciseVisual({name:'Sentadilla búlgara'})",context),/data-exercise-icon="split-squat"/);
-assert.match(vm.runInContext("exerciseVisual({name:'Hip thrust unilateral'})",context),/data-exercise-icon="hip-thrust"/);
-assert.match(vm.runInContext("exerciseVisual({name:'Plancha lateral'})",context),/data-exercise-icon="side-plank"/);
+assert.match(vm.runInContext("exerciseThumbHtml({name:'Curl bayesiano',image_url:'https://example.test/curl.jpg'})",context),/src="https:\/\/example.test\/curl.jpg"/);
+assert.match(vm.runInContext("exerciseThumbHtml({name:'Plancha lateral'})",context),/Sin foto/);
 (async()=>{
  const browser=await chromium.launch({headless:true});try{
  const page=await browser.newPage({viewport:{width:390,height:844}});const errors=[];page.on('pageerror',e=>errors.push(e.message));
@@ -57,11 +55,12 @@ assert.match(vm.runInContext("exerciseVisual({name:'Plancha lateral'})",context)
  await page.evaluate(()=>{clientRoutines[0].days[0].weekday=(new Date().getDay()||7)%7+1;renderClientDayTraining()});
  assert.match(await page.locator('#clientHeroTitle').innerText(),/sin sesión programada/);
  await page.evaluate(()=>{clientRoutines[0].days[0].weekday=null;renderClientDayTraining()});assert.match(await page.locator('#clientHeroMeta').innerText(),/sin día fijo/);
- // Native icons render without SVG image loading; valid uploaded exercise photos stay in use.
+ // Food icons stay unchanged; exercises use photo thumbnails with a neutral error state.
  await page.evaluate(()=>document.getElementById('visualTest').innerHTML=nutritionFoodThumbHtml({food_name:'Arroz <script>'})+exerciseThumbHtml({name:'Curl bayesiano',image_url:'https://invalid.example/missing.png'}));
  await page.locator('#visualTest img').evaluate(img=>img.dispatchEvent(new Event('error')));
  assert.equal(await page.locator('#visualTest .native-food-icon').innerText(),'🍚');assert.equal(await page.locator('#visualTest .placeholder').isVisible(),true);
- assert.equal(await page.locator('#visualTest .placeholder svg').getAttribute('data-exercise-icon'),'bayesian-curl');
+ assert.equal(await page.locator('#visualTest .placeholder').innerText(),'Sin foto');
+ assert.equal(await page.locator('#visualTest .placeholder svg').count(),0);
  // All assigned supplements appear in the full plan; summary limits the list and indicates more.
  await page.evaluate(()=>{fixture.supplement_items=[];return loadClientDay()});assert.equal(await page.locator('#clientDaySupplementsCard').isVisible(),false);
  await page.evaluate(()=>{fixture.nutrition_plans=null;return loadClientDay()});assert.match(await page.locator('#clientDayNutritionTitle').innerText(),/Sin dieta/);
