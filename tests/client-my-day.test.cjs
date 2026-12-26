@@ -20,10 +20,10 @@ assert.equal(vm.runInContext("nutritionFoodVisual('Arroz basmati en crudo')",con
 assert.equal(vm.runInContext("nutritionFoodVisual('Merluza al horno')",context),'🐟');
 assert.equal(vm.runInContext("nutritionFoodVisual('Tortitas de arroz')",context),'🍘');
 assert.equal(vm.runInContext("nutritionFoodVisual('Jamón serrano magro')",context),'🥩');
-assert.equal(vm.runInContext("exerciseVisual({name:'Curl bayesiano'})",context),'💪');
-assert.equal(vm.runInContext("exerciseVisual({name:'Sentadilla búlgara'})",context),'🦵');
-assert.equal(vm.runInContext("exerciseVisual({name:'Hip thrust unilateral'})",context),'🍑');
-assert.equal(vm.runInContext("exerciseVisual({name:'Plancha lateral'})",context),'🧘');
+assert.match(vm.runInContext("exerciseVisual({name:'Curl bayesiano'})",context),/data-exercise-icon="bayesian-curl"/);
+assert.match(vm.runInContext("exerciseVisual({name:'Sentadilla búlgara'})",context),/data-exercise-icon="split-squat"/);
+assert.match(vm.runInContext("exerciseVisual({name:'Hip thrust unilateral'})",context),/data-exercise-icon="hip-thrust"/);
+assert.match(vm.runInContext("exerciseVisual({name:'Plancha lateral'})",context),/data-exercise-icon="side-plank"/);
 (async()=>{
  const browser=await chromium.launch({headless:true});try{
  const page=await browser.newPage({viewport:{width:390,height:844}});const errors=[];page.on('pageerror',e=>errors.push(e.message));
@@ -61,7 +61,7 @@ assert.equal(vm.runInContext("exerciseVisual({name:'Plancha lateral'})",context)
  await page.evaluate(()=>document.getElementById('visualTest').innerHTML=nutritionFoodThumbHtml({food_name:'Arroz <script>'})+exerciseThumbHtml({name:'Curl bayesiano',image_url:'https://invalid.example/missing.png'}));
  await page.locator('#visualTest img').evaluate(img=>img.dispatchEvent(new Event('error')));
  assert.equal(await page.locator('#visualTest .native-food-icon').innerText(),'🍚');assert.equal(await page.locator('#visualTest .placeholder').isVisible(),true);
- assert.equal(await page.locator('#visualTest .placeholder').innerText(),'💪');
+ assert.equal(await page.locator('#visualTest .placeholder svg').getAttribute('data-exercise-icon'),'bayesian-curl');
  // All assigned supplements appear in the full plan; summary limits the list and indicates more.
  await page.evaluate(()=>{fixture.supplement_items=[];return loadClientDay()});assert.equal(await page.locator('#clientDaySupplementsCard').isVisible(),false);
  await page.evaluate(()=>{fixture.nutrition_plans=null;return loadClientDay()});assert.match(await page.locator('#clientDayNutritionTitle').innerText(),/Sin dieta/);
