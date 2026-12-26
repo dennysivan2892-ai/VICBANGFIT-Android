@@ -235,6 +235,15 @@ body.client-mode .sidebar{display:none}body.client-mode .main{margin-left:0;widt
 @media(max-width:520px){.routine-cardio-grid{grid-template-columns:1fr}}
 .routine-exercise-row{display:grid;grid-template-columns:2fr .7fr .7fr .7fr .9fr auto;gap:8px;align-items:end;padding:12px 0;border-top:1px solid #242424}
 .routine-order-controls{display:flex;gap:6px;align-items:center}.routine-order-controls .btn{min-width:84px}.routine-order-controls .btn:disabled{opacity:.34;cursor:not-allowed}.routine-exercise-row.routine-order-moved{border-color:#d8ad4a;background:rgba(216,173,74,.07);border-radius:12px;padding-left:8px;padding-right:8px}
+/* Optional, timed isometry prescription; the legacy advanced-technique fields stay intact. */
+.routine-isometry{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:12px;border:1px solid #806b32;background:#17140d;border-radius:10px}
+.routine-isometry[hidden],.routine-isometry [hidden],.routine-exercise-row .field[hidden]{display:none!important}
+.routine-isometry .iso-wide{grid-column:1/-1}.routine-isometry .iso-preview{line-height:1.55;color:#e8d8a8}
+.iso-pair-preview,.iso-pair-card{display:flex;align-items:center;gap:10px;margin-top:8px}.iso-pair-card{padding:9px;border:1px solid #514522;border-radius:10px;background:#17140d}
+.iso-timer{display:flex;flex-wrap:wrap;align-items:center;gap:9px;padding:10px 12px;margin:12px 0;background:#17140d;border:1px solid #806b32;border-radius:12px}
+.iso-timer-output{font-size:30px;font-weight:900;color:#e9c960;font-variant-numeric:tabular-nums;min-width:80px;text-align:center}.iso-timer-copy{flex:1;min-width:110px}.iso-timer .btn{min-height:44px}.iso-timer .iso-timer-status{width:100%;margin:0}.iso-timer[data-done="true"]{border-color:#4d9d65}
+.workout-log-row.iso-hold-log{grid-template-columns:minmax(90px,1fr) minmax(0,1fr) minmax(100px,1fr)}.workout-log-row.iso-hold-log.iso-body-log{grid-template-columns:1fr 1fr}.iso-hold-log .workout-done{justify-self:end}
+@media(max-width:750px){.routine-isometry{grid-template-columns:repeat(2,minmax(0,1fr))}.workout-log-row.iso-hold-log,.workout-log-row.iso-hold-log.iso-body-log{grid-template-columns:1fr 1fr}.iso-hold-log .set-label{grid-column:1/-1}.iso-hold-log.iso-body-log .workout-done{grid-column:1/-1}}
 .routine-exercise-advanced{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr 2fr;gap:8px;padding:10px;background:#101010;border:1px solid #272727;border-radius:10px}
 .routine-suggestion-toggle{align-self:end;white-space:nowrap}
 .routine-suggestions{grid-column:1/-1;display:none;padding:12px;border-radius:13px;border:1px solid #29465c;background:linear-gradient(145deg,#0b151d,#0b0d10)}
@@ -5084,7 +5093,7 @@ async function copyTrainerOwnCode(){
 async function refreshTrainerRequestStatus(){
  const {data:{user},error}=await sb.auth.getUser();if(error||!user){toast('No se pudo comprobar la cuenta');return}await enterApp(user);
 }
-async function logoutUser(){if(guideState?.saving){toast('Espera a que termine de guardarse la explicación');return}closeExerciseGuide();stopPlanningDataRealtime();await sb.auth.signOut();currentProfile=null;setAdminUiVisible(false);nutritionSafetyProfileCache.clear();document.body.classList.remove('client-mode');document.getElementById('appShell').style.display='none';const p=document.getElementById('trainerPendingShell');if(p)p.style.display='none';document.getElementById('authShell').style.display='grid';switchAuth('login')}
+async function logoutUser(){if(guideState?.saving){toast('Espera a que termine de guardarse la explicación');return}closeExerciseGuide();closeWorkoutSession();stopPlanningDataRealtime();await sb.auth.signOut();currentProfile=null;setAdminUiVisible(false);nutritionSafetyProfileCache.clear();document.body.classList.remove('client-mode');document.getElementById('appShell').style.display='none';const p=document.getElementById('trainerPendingShell');if(p)p.style.display='none';document.getElementById('authShell').style.display='grid';switchAuth('login')}
 async function bootstrapAuth(){const {data:{session}}=await sb.auth.getSession();if(session?.user)await enterApp(session.user);else{const p=document.getElementById('trainerPendingShell');if(p)p.style.display='none';document.getElementById('authShell').style.display='grid';document.getElementById('appShell').style.display='none'}}
 window.bootstrapAuth=bootstrapAuth;
 sb.auth.onAuthStateChange((event,session)=>{
@@ -6698,12 +6707,22 @@ function refreshRoutineExercisePhotos(){
  document.querySelectorAll('#routineBuilderModal .routine-exercise-row').forEach(row=>{
   const id=row.querySelector('.re-exercise')?.value,host=row.querySelector('.re-thumb');
   if(host)host.innerHTML=exerciseThumbHtml(routineExerciseLibrary.find(e=>e.id===id)||{},'',sex);
+  refreshIsometryPairPhoto(row,sex);
  });
 }
 
-function formatRoutineSetMeta(sets){
+function refreshIsometryPairPhoto(row,sex=routineEditorPhotoSex()){
+ const host=row.querySelector('.iso-pair-preview');if(!host)return;
+ const pair=routineIsometryFromRow(row)?.pair;host.innerHTML=pair?exerciseThumbHtml(pair,'',sex)+`<span class="tiny">${escHtml(pair.name)} · mantener la posición</span>`:'';
+}
+function routineExerciseDisplayName(ex){
+ const name=ex?.name||'Ejercicio';return parseExercisePrescription(ex?.notes).isometry?.mode==='independent'?name+' · isometría':name;
+}
+function formatRoutineSetMeta(sets,notes){
  const ordered=[...(sets||[])].sort((a,b)=>(a.set_number||0)-(b.set_number||0));
  if(!ordered.length)return 'Sin series configuradas';
+ const iso=parseExercisePrescription(notes).isometry;
+ if(iso?.mode==='independent')return ordered.length+' × '+iso.seconds+' s de isometría';
  const first=ordered[0];
  const reps=first.target_reps_min!=null&&first.target_reps_max!=null
    ?(first.target_reps_min===first.target_reps_max?String(first.target_reps_min):first.target_reps_min+'–'+first.target_reps_max)
@@ -6891,7 +6910,7 @@ function renderTrainerRoutines(){
      <div class="real-routine-day-head"><div class="real-routine-day-title"><span class="real-routine-day-number">DÍA ${Number(d.day_number)||1}</span><span class="real-routine-day-name">${escHtml(d.name||'Entrenamiento')}</span></div><span class="pill">${(d.exercises||[]).length} ejercicio${(d.exercises||[]).length===1?'':'s'}${d.cardio_enabled?' + cardio':''}</span></div>
      <div class="real-routine-day-body">
      ${workoutScheduleText(d)?`<div class="workout-schedule-badge">🔔 ${escHtml(workoutScheduleText(d))}</div>`:''}
-     ${(d.exercises||[]).length?d.exercises.map(ex=>`<div class="real-routine-exercise"><div class="exercise-routine-line">${exerciseThumbHtml(ex,'',exercisePhotoSexForClient(r.client_id))}<div class="exercise-routine-copy"><b>${escHtml(ex.name||'Ejercicio')}</b><div class="meta">${escHtml(formatRoutineSetMeta(ex.sets))}${ex.muscle_group?' · '+escHtml(ex.muscle_group):''}${ex.rest_seconds!=null?' · Descanso '+escHtml(String(ex.rest_seconds))+' s':''}</div>${techniqueBadgeHtml(ex.notes)}${guideButtonHtml(ex,currentProfile.id,r.client_id,true)}</div></div></div>`).join(''):d.cardio_enabled?'':'<div class="muted tiny" style="margin-top:8px">Sin ejercicios.</div>'}
+     ${(d.exercises||[]).length?d.exercises.map(ex=>`<div class="real-routine-exercise"><div class="exercise-routine-line">${exerciseThumbHtml(ex,'',exercisePhotoSexForClient(r.client_id))}<div class="exercise-routine-copy"><b>${escHtml(routineExerciseDisplayName(ex))}</b><div class="meta">${escHtml(formatRoutineSetMeta(ex.sets,ex.notes))}${ex.muscle_group?' · '+escHtml(ex.muscle_group):''}${ex.rest_seconds!=null?' · Descanso '+escHtml(String(ex.rest_seconds))+' s':''}</div>${techniqueBadgeHtml(ex.notes,r.client_id)}${guideButtonHtml(ex,currentProfile.id,r.client_id,true)}</div></div></div>`).join(''):d.cardio_enabled?'':'<div class="muted tiny" style="margin-top:8px">Sin ejercicios.</div>'}
      ${cardioPrescriptionHtml(d)}</div>
     </div>`).join(''):'<div class="muted tiny">Esta rutina todavía no tiene días configurados.</div>'}
   </div>`).join('');
@@ -7096,7 +7115,7 @@ function renderClientRoutines(){
      <div class="real-routine-day-head"><div class="real-routine-day-title"><span class="real-routine-day-number">DÍA ${Number(d.day_number)||1}</span><span class="real-routine-day-name">${escHtml(d.name||'Entrenamiento')}</span></div><span class="pill">${(d.exercises||[]).length} ejercicio${(d.exercises||[]).length===1?'':'s'}${d.cardio_enabled?' + cardio':''}</span></div>
      <div class="real-routine-day-body">
      ${workoutScheduleText(d)?`<div class="workout-schedule-badge">🔔 ${escHtml(workoutScheduleText(d))}</div>`:''}
-     ${(d.exercises||[]).length?[...(d.exercises||[])].sort((a,b)=>(a.exercise_order||0)-(b.exercise_order||0)).map(ex=>`<div class="real-routine-exercise"><div class="exercise-routine-line">${exerciseThumbHtml(ex,'',exercisePhotoSexForClient(r.client_id))}<div class="exercise-routine-copy"><b>${escHtml(ex.name||'Ejercicio')}</b><div class="meta">${escHtml(formatRoutineSetMeta(ex.sets))}${ex.muscle_group?' · '+escHtml(ex.muscle_group):''}${ex.rest_seconds!=null?' · Descanso '+escHtml(String(ex.rest_seconds))+' s':''}</div>${techniqueBadgeHtml(ex.notes)}${guideButtonHtml(ex,r.trainer_id,r.client_id)}</div></div></div>`).join(''):d.cardio_enabled?'':'<div class="muted tiny" style="margin-top:8px">Sin ejercicios.</div>'}
+     ${(d.exercises||[]).length?[...(d.exercises||[])].sort((a,b)=>(a.exercise_order||0)-(b.exercise_order||0)).map(ex=>`<div class="real-routine-exercise"><div class="exercise-routine-line">${exerciseThumbHtml(ex,'',exercisePhotoSexForClient(r.client_id))}<div class="exercise-routine-copy"><b>${escHtml(routineExerciseDisplayName(ex))}</b><div class="meta">${escHtml(formatRoutineSetMeta(ex.sets,ex.notes))}${ex.muscle_group?' · '+escHtml(ex.muscle_group):''}${ex.rest_seconds!=null?' · Descanso '+escHtml(String(ex.rest_seconds))+' s':''}</div>${techniqueBadgeHtml(ex.notes,r.client_id)}${guideButtonHtml(ex,r.trainer_id,r.client_id)}</div></div></div>`).join(''):d.cardio_enabled?'':'<div class="muted tiny" style="margin-top:8px">Sin ejercicios.</div>'}
      ${cardioPrescriptionHtml(d)}
      <button class="btn" style="width:100%;margin-top:12px" type="button" onclick="openWorkoutSession('${r.id}','${d.id}')">▶ ${d.cardio_enabled&&!(d.exercises||[]).length?'Abrir sesión de cardio':'Registrar este entrenamiento'}</button></div>
    </div>`).join(''):'<div class="muted">Esta rutina todavía no tiene días configurados.</div>'}
@@ -7154,6 +7173,7 @@ function findClientWorkoutDay(routineId,dayId){
  return routine&&day?{routine,day}:null;
 }
 function closeWorkoutSession(){
+ stopIsometryTimer();
  document.getElementById('workoutSessionModal')?.classList.remove('open');
  activeWorkoutSession=null;
  activeWorkoutDay=null;
@@ -7246,34 +7266,68 @@ function workoutPreviousReference(ex){
  const reps=previous.reps_completed!=null?' × '+escHtml(String(previous.reps_completed))+' rep':'';
  return `<div class="workout-session-summary" style="margin:8px 0"><b>Último registro · ${date}: ${weight}${reps}</b><div class="muted tiny">Referencia de una serie. Sigue la pauta de tu entrenador y mantén una buena técnica.</div></div>`;
 }
+let activeIsometryTimer=null;
+function isometryTimerLabel(milliseconds){const s=Math.ceil(Math.max(0,milliseconds)/1000);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
+function isometryTimerPaint(el,remaining,status){
+ el.dataset.remaining=String(remaining);el.dataset.done=String(remaining<=0);
+ el.querySelector('.iso-timer-output').textContent=isometryTimerLabel(remaining);
+ const button=el.querySelector('.iso-timer-toggle');button.textContent=status==='running'?'Pausar':remaining<=0?'Repetir':remaining<Number(el.dataset.seconds)*1000?'Continuar':'Iniciar';
+ el.querySelector('.iso-timer-status').textContent=status==='running'?'En curso':remaining<=0?'✓ Tiempo completado':status==='paused'?'En pausa':'Preparado';
+}
+function stopIsometryTimer(){
+ if(!activeIsometryTimer)return;
+ const t=activeIsometryTimer;activeIsometryTimer=null;clearInterval(t.interval);
+ if(t.el.isConnected)isometryTimerPaint(t.el,Math.max(0,t.end-Date.now()),'paused');
+}
+function toggleIsometryTimer(el){
+ if(!el?.isConnected)return;
+ if(activeIsometryTimer?.el===el){stopIsometryTimer();return}
+ stopIsometryTimer();const full=Number(el.dataset.seconds)*1000;
+ let remaining=Number(el.dataset.remaining);if(!Number.isFinite(remaining)||remaining<=0)remaining=full;
+ const timer={el,end:Date.now()+remaining,interval:null};activeIsometryTimer=timer;isometryTimerPaint(el,remaining,'running');
+ timer.interval=setInterval(()=>{
+  if(activeIsometryTimer!==timer)return;
+  if(!el.isConnected||!document.getElementById('workoutSessionModal')?.classList.contains('open')){stopIsometryTimer();return}
+  const left=Math.max(0,timer.end-Date.now());
+  if(left<=0){clearInterval(timer.interval);activeIsometryTimer=null;isometryTimerPaint(el,0,'done');}
+  else{el.dataset.remaining=String(left);el.querySelector('.iso-timer-output').textContent=isometryTimerLabel(left)}
+ },100);
+}
+function resetIsometryTimer(el){if(activeIsometryTimer?.el===el)stopIsometryTimer();isometryTimerPaint(el,Number(el.dataset.seconds)*1000,'ready')}
+function isometryTimerHtml(iso){
+ if(!iso)return '';
+ return `<div class="iso-timer" data-seconds="${iso.seconds}" data-remaining="${iso.seconds*1000}" data-done="false"><div class="iso-timer-output" role="timer" aria-label="Tiempo restante">${isometryTimerLabel(iso.seconds*1000)}</div><div class="iso-timer-copy"><b>Temporizador de isometría</b><div class="muted tiny">${escHtml(VIC_ISOMETRY_MODES[iso.mode])} · ${iso.seconds} s</div></div><button class="btn mini-btn iso-timer-toggle" type="button" onclick="toggleIsometryTimer(this.closest('.iso-timer'))">Iniciar</button><button class="btn dark mini-btn" type="button" onclick="resetIsometryTimer(this.closest('.iso-timer'))">Reiniciar</button><div class="muted tiny iso-timer-status" role="status">Preparado</div></div>`;
+}
 function renderWorkoutSession(logs=[]){
  if(!activeWorkoutSession||!activeWorkoutDay)return;
+ stopIsometryTimer();
  const {routine,day}=activeWorkoutDay;
  const logMap=new Map(logs.map(x=>[x.workout_set_id,x]));
  const started=new Date(activeWorkoutSession.started_at).toLocaleString('es-ES',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
  document.getElementById('workoutSessionMeta').textContent=`${routine.name||'Rutina'} · iniciada ${started}`;
  const body=document.getElementById('workoutSessionBody');
- body.innerHTML=`<div class="workout-session-summary"><b>${day.cardio_enabled&&!(day.exercises||[]).length?'Sesión de cardio pautada':'Registra lo que haces realmente'}</b><div class="muted tiny" style="margin-top:4px">${(day.exercises||[]).length?'Realiza todas las series pautadas. Anota solo el peso y las repeticiones de la última serie efectiva, sin contar el calentamiento. El RIR es opcional. Puedes desplegar las demás series si quieres más detalle. El progreso y el volumen corresponden a las series registradas.':'Realiza el cardio según la pauta de tu entrenador y finaliza la sesión al terminar.'}</div></div>${cardioPrescriptionHtml(day)}`+
- (day.exercises||[]).map(ex=>`<div class="workout-session-exercise">
-   <div class="workout-exercise-head">${exerciseThumbHtml(ex,'',exercisePhotoSexForClient(routine.client_id))}<div><h3>${escHtml(ex.name||'Ejercicio')}</h3><div class="meta">${ex.muscle_group?escHtml(ex.muscle_group):''}${ex.rest_seconds!=null?' · Descanso '+escHtml(String(ex.rest_seconds))+' segundos':''}</div>${techniqueBadgeHtml(ex.notes)}</div></div>
+ body.innerHTML=`<div class="workout-session-summary"><b>${day.cardio_enabled&&!(day.exercises||[]).length?'Sesión de cardio pautada':'Registra lo que haces realmente'}</b><div class="muted tiny" style="margin-top:4px">${(day.exercises||[]).length?'Realiza todas las series pautadas. Anota el peso y las repeticiones de la última serie efectiva, sin contar el calentamiento. En las isometrías sigue el tiempo pautado y marca lo que hayas completado. El RIR es opcional. Puedes desplegar las demás series si quieres más detalle. El progreso y el volumen corresponden a las series registradas.':'Realiza el cardio según la pauta de tu entrenador y finaliza la sesión al terminar.'}</div></div>${cardioPrescriptionHtml(day)}`+
+ (day.exercises||[]).map(ex=>{const iso=parseExercisePrescription(ex.notes).isometry,hold=iso?.mode==='independent',bodyHold=hold&&iso.load==='body';return `<div class="workout-session-exercise">
+   <div class="workout-exercise-head">${exerciseThumbHtml(ex,'',exercisePhotoSexForClient(routine.client_id))}<div><h3>${escHtml(routineExerciseDisplayName(ex))}</h3><div class="meta">${ex.muscle_group?escHtml(ex.muscle_group):''}${ex.rest_seconds!=null?' · Descanso '+escHtml(String(ex.rest_seconds))+' segundos':''}</div>${techniqueBadgeHtml(ex.notes,routine.client_id)}</div></div>
    ${guideButtonHtml(ex,routine.trainer_id,routine.client_id)}
-   ${workoutPreviousReference(ex)}
-   <div class="workout-log-head"><span>Serie</span><span>Reps</span><span>Kg</span><span>RIR</span><span>Estado</span></div>
+   ${hold?'':workoutPreviousReference(ex)}
+   ${isometryTimerHtml(iso)}
+   ${hold?'':'<div class="workout-log-head"><span>Serie</span><span>Reps</span><span>Kg</span><span>RIR</span><span>Estado</span></div>'}
    <div class="muted tiny">${(ex.sets||[]).length} series pautadas · registro rápido de la última serie</div>
    ${[...(ex.sets||[])].sort((a,b)=>Number(b.set_number)-Number(a.set_number)).map((st,index)=>{
     const log=logMap.get(st.id)||{};
     const targetReps=st.target_reps_min!=null&&st.target_reps_max!=null?(st.target_reps_min===st.target_reps_max?String(st.target_reps_min):st.target_reps_min+'–'+st.target_reps_max):(st.target_reps_min??st.target_reps_max??'—');
     const targetRir=st.target_rir!=null?String(st.target_rir).replace('.0',''):'—';
     const targetWeight=st.target_weight_kg!=null?String(st.target_weight_kg):'';
-    return `${index===1?'<details class="workout-extra-sets"><summary style="cursor:pointer;padding:12px 0">Registrar las demás series (opcional)</summary>':''}<div class="workout-log-row" data-set-id="${st.id}" oninput="this.dataset.dirty='true'" onchange="this.dataset.dirty='true'">
-      <div class="set-label">${index===0?'Última serie':'Serie '+st.set_number}<div class="workout-target">Objetivo ${targetReps} rep · RIR ${targetRir}</div></div>
-      <input class="wl-reps" type="number" min="0" max="200" inputmode="numeric" placeholder="Reps" value="${log.reps_completed??''}">
-      <input class="wl-weight" type="number" min="0" max="1000" step="0.5" inputmode="decimal" placeholder="${targetWeight||'Kg'}" value="${log.weight_kg??targetWeight}">
-      <input class="wl-rir" type="number" min="0" max="10" step="0.5" inputmode="decimal" placeholder="RIR" value="${log.rir_actual??''}">
+    return `${index===1?'<details class="workout-extra-sets"><summary style="cursor:pointer;padding:12px 0">Registrar las demás series (opcional)</summary>':''}<div class="workout-log-row${hold?' iso-hold-log'+(bodyHold?' iso-body-log':''):''}" data-set-id="${st.id}" oninput="this.dataset.dirty='true'" onchange="this.dataset.dirty='true'">
+      <div class="set-label">${index===0?'Última serie':'Serie '+st.set_number}<div class="workout-target">${hold?`Objetivo ${iso.seconds} s${iso.angle!=null?' · '+iso.angle+'°':''}`:`Objetivo ${targetReps} rep · RIR ${targetRir}`}</div></div>
+      ${hold?'<input class="wl-reps" type="hidden" value="">':`<input class="wl-reps" type="number" min="0" max="200" inputmode="numeric" placeholder="Reps" value="${log.reps_completed??''}">`}
+      ${bodyHold?'<input class="wl-weight" type="hidden" value="">':`<input class="wl-weight" type="number" min="0" max="1000" step="0.5" inputmode="decimal" aria-label="Carga realizada (kg)" placeholder="${hold?iso.kg!=null?iso.kg+' kg':'Kg (opcional)':targetWeight||'Kg'}" value="${log.weight_kg??(hold?'':targetWeight)}">`}
+      ${hold?'<input class="wl-rir" type="hidden" value="">':`<input class="wl-rir" type="number" min="0" max="10" step="0.5" inputmode="decimal" placeholder="RIR" value="${log.rir_actual??''}">`}
       <label class="workout-done"><input class="wl-done" type="checkbox" ${log.completed?'checked':''}> ${index===0?'Ejercicio completado':'Hecha'}</label>
     </div>`;
    }).join('')}${(ex.sets||[]).length>1?'</details>':''}
-  </div>`).join('');
+  </div>`}).join('');
 }
 async function saveWorkoutProgress(finish=false){
  if(!activeWorkoutSession||!activeWorkoutDay)return;
@@ -7328,7 +7382,7 @@ let exerciseManagerRows=[];
 const VIC_ADVANCED_TECHNIQUES={
  normal:'Series normales',superset:'Superserie',triset:'Triserie',giant:'Serie gigante',dropset:'Serie descendente',
  pyramid_up:'Pirámide ascendente',pyramid_down:'Pirámide descendente',pyramid_full:'Pirámide completa',
- rest_pause:'Rest-pause',myo_reps:'Myo-reps',cluster:'Cluster',isometric:'Isométrico',unilateral:'Unilateral',
+ rest_pause:'Rest-pause',myo_reps:'Myo-reps',cluster:'Cluster',isometric:'Isométrico (pauta clásica)',isometric_timed:'Isometría configurable (segundos)',unilateral:'Unilateral',
  eccentric:'Excéntrico controlado',pause:'Repeticiones con pausa',partials:'Repeticiones parciales',tempo:'Tempo',failure:'Al fallo técnico'
 };
 const VIC_ADVANCED_TECHNIQUE_INSTRUCTIONS={
@@ -7351,6 +7405,88 @@ const VIC_ADVANCED_TECHNIQUE_INSTRUCTIONS={
  tempo:'Ejecuta cada repetición con tempo 3-1-1: 3 segundos de bajada, 1 segundo de pausa y 1 segundo de subida.',
  failure:'En la última serie continúa hasta que no puedas completar otra repetición con una técnica correcta. Detente si necesitas balancearte o acortar el recorrido.'
 };
+const VIC_ISOMETRY_MODES=Object.freeze({independent:'Ejercicio isométrico independiente',biserie:'Biserie con isometría (A1 + A2)',last:'Al finalizar la última serie',each:'Al finalizar cada serie',rep:'Pausa en cada repetición'});
+const VIC_ISOMETRY_JOINTS=Object.freeze({knee:'rodilla',hip:'cadera',elbow:'codo',shoulder:'hombro',ankle:'tobillo',other:'articulación indicada'});
+const VIC_ISOMETRY_LOADS=Object.freeze({body:'Peso corporal',weight:'Con carga externa',machine:'En máquina'});
+function isometryEnum(map,value){return typeof value==='string'&&Object.hasOwn(map,value)}
+function isometryNumber(value,min,max,integer=false){
+ if(value==null||String(value).trim()==='')return null;
+ const n=Number(value);return Number.isFinite(n)&&n>=min&&n<=max&&(!integer||Number.isInteger(n))?n:null;
+}
+function normalizeIsometry(value){
+ if(!value||value.v!==1||!isometryEnum(VIC_ISOMETRY_MODES,value.mode)||!isometryEnum(VIC_ISOMETRY_LOADS,value.load))return null;
+ const seconds=isometryNumber(value.seconds,1,300,true);if(seconds==null)return null;
+ const angle=isometryNumber(value.angle,0,180,true),kg=value.load==='body'?null:isometryNumber(value.kg,0,1000);
+ const joint=angle!=null&&isometryEnum(VIC_ISOMETRY_JOINTS,value.joint)?value.joint:'other';
+ const result={v:1,mode:value.mode,seconds,angle,joint,load:value.load,kg,position:String(value.position||'').trim().slice(0,180)};
+ if(value.mode==='biserie'){
+  const pair=value.pair;if(!pair||!String(pair.id||'').trim()||!String(pair.name||'').trim())return null;
+  const image=String(pair.image_url||'').trim();
+  result.pair={id:String(pair.id).slice(0,150),name:String(pair.name).slice(0,160),image_url:/^https?:\/\//i.test(image)?image.slice(0,2048):''};
+ }
+ return result;
+}
+function isometryInstruction(iso){
+ if(!iso)return '';
+ const hold=`mantén la contracción durante ${iso.seconds} segundos${iso.angle!=null?' a '+iso.angle+'° de '+VIC_ISOMETRY_JOINTS[iso.joint]:''}${iso.position?' ('+iso.position+')':''}, ${iso.load==='body'?'con el peso corporal':iso.load==='machine'?'en la máquina':'con carga externa'}${iso.kg!=null?' ('+iso.kg+' kg)':''}`;
+ const action=iso.mode==='independent'?`En cada serie, ${hold}. Descansa después según la pauta.`:
+  iso.mode==='biserie'?`A1: completa las repeticiones del ejercicio principal. Sin descanso, pasa a A2 (${iso.pair.name}) y ${hold}. Descansa al terminar ambos ejercicios y repite en cada serie.`:
+  iso.mode==='last'?`Al finalizar la última serie, ${hold}.`:
+  iso.mode==='each'?`Al finalizar cada serie, antes de descansar, ${hold}.`:
+  `En cada repetición, ${hold} en el punto indicado antes de completar el movimiento.`;
+ return action+' Conserva una postura estable, respira con normalidad y detente si aparece dolor.';
+}
+function isometryOptions(values,selected){return Object.entries(values).map(([v,label])=>`<option value="${escHtml(v)}"${v===selected?' selected':''}>${escHtml(label)}</option>`).join('')}
+function routineIsometryFieldsHtml(iso){
+ const i=iso||{mode:'independent',seconds:30,angle:null,joint:'knee',load:'body',kg:null,position:'',pair:null};
+ const pairs=routineExerciseLibrary.slice();if(i.pair&&!pairs.some(e=>String(e.id)===i.pair.id))pairs.push(i.pair);
+ return `<div class="routine-isometry" hidden>
+  <div class="field iso-wide"><label>Modalidad de isometría</label><select class="re-iso-mode">${isometryOptions(VIC_ISOMETRY_MODES,i.mode)}</select></div>
+  <div class="field"><label>Duración (s)</label><input class="re-iso-seconds" type="number" min="1" max="300" step="1" inputmode="numeric" value="${i.seconds}"></div>
+  <div class="field"><label>Ángulo (°) · opcional</label><input class="re-iso-angle" type="number" min="0" max="180" step="1" inputmode="numeric" value="${i.angle??''}" placeholder="Ej. 90"></div>
+  <div class="field"><label>Articulación</label><select class="re-iso-joint">${isometryOptions(Object.fromEntries(Object.entries(VIC_ISOMETRY_JOINTS).map(([k,v])=>[k,v[0].toUpperCase()+v.slice(1)])),i.joint)}</select></div>
+  <div class="field"><label>Resistencia</label><select class="re-iso-load">${isometryOptions(VIC_ISOMETRY_LOADS,i.load)}</select></div>
+  <div class="field iso-kg-field" hidden><label>Carga (kg) · opcional</label><input class="re-iso-kg" type="number" min="0" max="1000" step="0.5" inputmode="decimal" value="${i.kg??''}"></div>
+  <div class="field iso-wide iso-pair-field" hidden><label>A2 · Ejercicio isométrico</label><select class="re-iso-pair"><option value="">Selecciona el ejercicio</option>${pairs.map(e=>`<option value="${escHtml(e.id)}"${String(e.id)===i.pair?.id?' selected':''}>${escHtml(e.name)}${e.muscle_group?' · '+escHtml(e.muscle_group):''}</option>`).join('')}</select><div class="iso-pair-preview"></div></div>
+  <div class="field iso-wide"><label>Posición / punto de tensión (opcional)</label><input class="re-iso-position" maxlength="180" value="${escHtml(i.position)}" placeholder="Ej. espalda apoyada en la pared"></div>
+  <div class="iso-wide tiny iso-preview" aria-live="polite"></div>
+ </div>`;
+}
+function routineIsometryFromRow(row){
+ if(row?.querySelector('.re-technique')?.value!=='isometric_timed')return null;
+ const read=name=>row.querySelector('.re-iso-'+name)?.value??'';
+ const pairId=read('pair');let pair=routineExerciseLibrary.find(e=>String(e.id)===pairId);
+ if(!pair&&row.dataset.isoPairSnapshot){try{const saved=JSON.parse(row.dataset.isoPairSnapshot);if(saved?.id===pairId)pair=saved}catch(_){}}
+ if(isometryNumber(read('seconds'),1,300,true)==null||read('angle')!==''&&isometryNumber(read('angle'),0,180,true)==null||read('load')!=='body'&&read('kg')!==''&&isometryNumber(read('kg'),0,1000)==null)return null;
+ return normalizeIsometry({v:1,mode:read('mode'),seconds:read('seconds'),angle:read('angle'),joint:read('joint'),load:read('load'),kg:read('kg'),position:read('position'),pair});
+}
+function restoreRoutineIsometryPair(row,snapshot){
+ if(!snapshot)return;
+ try{const pair=JSON.parse(snapshot);if(!pair?.id||!pair?.name)return;row.dataset.isoPairSnapshot=snapshot;
+  const select=row.querySelector('.re-iso-pair');if(!select||[...select.options].some(o=>o.value===String(pair.id)))return;
+  const option=document.createElement('option');option.value=pair.id;option.textContent=pair.name;select.appendChild(option);
+ }catch(_){}
+}
+function syncRoutineIsometry(row){
+ const panel=row?.querySelector('.routine-isometry');if(!panel)return;
+ const timed=row.querySelector('.re-technique').value==='isometric_timed',independent=timed&&row.querySelector('.re-iso-mode').value==='independent';
+ panel.hidden=!timed;
+ for(const field of ['.re-min','.re-max','.re-rir']){const el=row.querySelector(field);el.disabled=independent;el.closest('.field').hidden=independent;}
+ row.querySelector('.re-technique-detail').closest('.field').hidden=timed;
+ panel.querySelector('.iso-pair-field').hidden=row.querySelector('.re-iso-mode').value!=='biserie';
+ panel.querySelector('.iso-kg-field').hidden=row.querySelector('.re-iso-load').value==='body';
+ panel.querySelector('.re-iso-joint').disabled=row.querySelector('.re-iso-angle').value==='';
+ const iso=routineIsometryFromRow(row);if(iso?.pair)row.dataset.isoPairSnapshot=JSON.stringify(iso.pair);panel.querySelector('.iso-preview').textContent=timed?(iso?isometryInstruction(iso)+(iso.mode==='biserie'?' Revisa la carga adicional de A2 al planificar el volumen semanal.':''):'Completa la duración (1–300 s), los datos válidos y el ejercicio A2 si utilizas biserie.'):'';
+ if(timed){const detail=row.querySelector('.re-technique-detail');detail.value=isometryInstruction(iso);detail.dataset.autoInstruction=detail.value;}
+ refreshIsometryPairPhoto(row);
+}
+function routineIsometricOnly(row){return row?.querySelector('.re-technique')?.value==='isometric_timed'&&row.querySelector('.re-iso-mode')?.value==='independent'}
+function routinePrescriptionForRow(row){
+ return buildExercisePrescription(row.querySelector('.re-technique')?.value,row.querySelector('.re-technique-detail')?.value,row.querySelector('.re-notes')?.value,routineIsometryFromRow(row));
+}
+function isometryPairHtml(iso,clientId){
+ return iso?.pair?`<div class="iso-pair-card">${exerciseThumbHtml(iso.pair,'',exercisePhotoSexForClient(clientId))}<div><b>A2 · ${escHtml(iso.pair.name)}</b><div class="muted tiny">${iso.seconds} s${iso.angle!=null?' · '+iso.angle+'°':''} · sin descanso tras A1</div></div></div>`:'';
+}
 function techniqueDefaultInstruction(technique='normal'){
  return VIC_ADVANCED_TECHNIQUE_INSTRUCTIONS[technique]||'';
 }
@@ -7368,15 +7504,16 @@ function techniqueOptions(selected='normal'){
 function parseExercisePrescription(notes=''){
  const raw=String(notes||''),m=raw.match(/^\[VICADV:([^\]]+)\]\s*/);
  if(!m)return {technique:'normal',detail:'',notes:raw};
- try{const x=JSON.parse(decodeURIComponent(m[1]));return {technique:x.t||'normal',detail:x.d||'',notes:raw.slice(m[0].length)}}catch(_){return {technique:'normal',detail:'',notes:raw}}
+ try{const x=JSON.parse(decodeURIComponent(m[1]));const p={technique:x.t||'normal',detail:x.d||'',notes:raw.slice(m[0].length)};const iso=x.t==='isometric_timed'?normalizeIsometry(x.i):null;if(iso)p.isometry=iso;return p}catch(_){return {technique:'normal',detail:'',notes:raw}}
 }
-function buildExercisePrescription(technique,detail,notes){
+function buildExercisePrescription(technique,detail,notes,isometry){
  const clean=String(notes||'').trim();if(!technique||technique==='normal')return clean||null;
- const tag=encodeURIComponent(JSON.stringify({t:technique,d:String(detail||'').trim()}));return `[VICADV:${tag}] ${clean}`.trim();
+ const iso=technique==='isometric_timed'?normalizeIsometry(isometry):null;
+ const tag=encodeURIComponent(JSON.stringify({t:technique,d:iso?isometryInstruction(iso):String(detail||'').trim(),...(iso?{i:iso}:{})}));return `[VICADV:${tag}] ${clean}`.trim();
 }
-function techniqueBadgeHtml(notes){
+function techniqueBadgeHtml(notes,clientId){
  const p=parseExercisePrescription(notes);if(p.technique==='normal')return p.notes?`<div class="muted tiny">${escHtml(p.notes)}</div>`:'';
- return `<span class="technique-badge">⚡ ${escHtml(VIC_ADVANCED_TECHNIQUES[p.technique]||p.technique)}</span>${p.detail?`<div class="muted tiny" style="margin-top:5px">${escHtml(p.detail)}</div>`:''}${p.notes?`<div class="muted tiny" style="margin-top:4px">${escHtml(p.notes)}</div>`:''}`;
+ const iso=p.isometry;return `<span class="technique-badge">⚡ ${escHtml(iso?VIC_ISOMETRY_MODES[iso.mode]+' · '+iso.seconds+' s':VIC_ADVANCED_TECHNIQUES[p.technique]||p.technique)}</span>${isometryPairHtml(iso,clientId)}${p.detail?`<div class="muted tiny" style="margin-top:5px">${escHtml(p.detail)}</div>`:''}${p.notes?`<div class="muted tiny" style="margin-top:4px">${escHtml(p.notes)}</div>`:''}`;
 }
 
 const VIC_EXERCISE_EXPANSION=[
@@ -7788,20 +7925,25 @@ function addRoutineExercise(dayEl,exerciseData=null){
  const restSeconds=exerciseData?.rest_seconds??90;
  const prescription=parseExercisePrescription(exerciseData?.notes||'');
  const row=document.createElement('div');row.className='routine-exercise-row';
+ if(prescription.isometry?.pair)row.dataset.isoPairSnapshot=JSON.stringify(prescription.isometry.pair);
  if(exerciseData?.id)row.dataset.weId=exerciseData.id;
  if(exerciseData?.exercise_id)row.dataset.originalExerciseId=exerciseData.exercise_id;
  row.dataset.setIds=JSON.stringify([...(exerciseData?.sets||[])].sort((a,b)=>(a.set_number||0)-(b.set_number||0)).map(s=>s.id).filter(Boolean));
- row.innerHTML=`<div class="field exercise-select"><label>Ejercicio</label><div style="display:flex;gap:8px;align-items:center"><div class="re-thumb"></div><select class="re-exercise" style="flex:1">${options}</select></div></div><div class="field"><label>Series</label><input class="re-sets" type="number" min="1" max="20" value="${setCount}"></div><div class="field"><label>Rep. mín.</label><input class="re-min" type="number" min="1" max="100" value="${min}"></div><div class="field"><label>Rep. máx.</label><input class="re-max" type="number" min="1" max="100" value="${max}"></div><div class="field"><label>RIR</label><input class="re-rir" type="number" min="0" max="10" step="0.5" value="${rir}"></div><div class="field"><label>Descanso</label><div style="display:flex;align-items:center;gap:6px"><input class="re-rest" type="number" min="0" max="900" step="15" value="${restSeconds}"><span class="muted tiny">s</span></div></div><div class="routine-order-controls"><button class="btn dark mini-btn routine-move-up" type="button" onclick="moveRoutineExercise(this.closest('.routine-exercise-row'),-1)" aria-label="Subir ejercicio">↑ Subir</button><button class="btn dark mini-btn routine-move-down" type="button" onclick="moveRoutineExercise(this.closest('.routine-exercise-row'),1)" aria-label="Bajar ejercicio">↓ Bajar</button></div><button class="btn dark mini-btn routine-suggestion-toggle" type="button" onclick="toggleRoutineSuggestions(this.closest('.routine-exercise-row'))">💡 Sugerencias</button><button class="btn dark mini-btn" type="button" onclick="openExerciseGuide(this.parentElement.querySelector('.re-exercise').value,currentProfile.id,document.getElementById('routineClient').value,true)">▶ Cómo realizarlo</button><button class="btn ghost mini-btn" type="button" onclick="removeRoutineExercise(this.closest('.routine-exercise-row'))">✕</button><div class="routine-suggestions"></div><div class="routine-exercise-advanced"><div class="field"><label>Técnica de entrenamiento</label><select class="re-technique">${techniqueOptions(prescription.technique)}</select></div><div class="field"><label>Configuración avanzada</label><input class="re-technique-detail" value="${escHtml(prescription.detail)}" placeholder="Ej. 3 bajadas del 20% o 30 s"></div><div class="field wide"><label>Indicaciones para este cliente y esta rutina</label><input class="re-notes" value="${escHtml(prescription.notes)}" placeholder="Ej. Alternar lados, 3 s de bajada, sin descanso entre ejercicios…"></div></div>`;
+ row.innerHTML=`<div class="field exercise-select"><label>Ejercicio</label><div style="display:flex;gap:8px;align-items:center"><div class="re-thumb"></div><select class="re-exercise" style="flex:1">${options}</select></div></div><div class="field"><label>Series</label><input class="re-sets" type="number" min="1" max="20" value="${setCount}"></div><div class="field"><label>Rep. mín.</label><input class="re-min" type="number" min="1" max="100" value="${min}"></div><div class="field"><label>Rep. máx.</label><input class="re-max" type="number" min="1" max="100" value="${max}"></div><div class="field"><label>RIR</label><input class="re-rir" type="number" min="0" max="10" step="0.5" value="${rir}"></div><div class="field"><label>Descanso</label><div style="display:flex;align-items:center;gap:6px"><input class="re-rest" type="number" min="0" max="900" step="15" value="${restSeconds}"><span class="muted tiny">s</span></div></div><div class="routine-order-controls"><button class="btn dark mini-btn routine-move-up" type="button" onclick="moveRoutineExercise(this.closest('.routine-exercise-row'),-1)" aria-label="Subir ejercicio">↑ Subir</button><button class="btn dark mini-btn routine-move-down" type="button" onclick="moveRoutineExercise(this.closest('.routine-exercise-row'),1)" aria-label="Bajar ejercicio">↓ Bajar</button></div><button class="btn dark mini-btn routine-suggestion-toggle" type="button" onclick="toggleRoutineSuggestions(this.closest('.routine-exercise-row'))">💡 Sugerencias</button><button class="btn dark mini-btn" type="button" onclick="openExerciseGuide(this.parentElement.querySelector('.re-exercise').value,currentProfile.id,document.getElementById('routineClient').value,true)">▶ Cómo realizarlo</button><button class="btn ghost mini-btn" type="button" onclick="removeRoutineExercise(this.closest('.routine-exercise-row'))">✕</button><div class="routine-suggestions"></div><div class="routine-exercise-advanced"><div class="field"><label>Técnica de entrenamiento</label><select class="re-technique">${techniqueOptions(prescription.technique)}</select></div><div class="field"><label>Configuración avanzada</label><input class="re-technique-detail" value="${escHtml(prescription.detail)}" placeholder="Ej. 3 bajadas del 20% o 30 s"></div><div class="field wide"><label>Indicaciones para este cliente y esta rutina</label><input class="re-notes" value="${escHtml(prescription.notes)}" placeholder="Ej. Alternar lados, 3 s de bajada, sin descanso entre ejercicios…"></div>${routineIsometryFieldsHtml(prescription.isometry)}</div>`;
  dayEl.querySelector('.routine-exercises').appendChild(row);
  if(exerciseData?.exercise_id)row.querySelector('.re-exercise').value=exerciseData.exercise_id;
  const select=row.querySelector('.re-exercise');
  const refreshThumb=()=>{const ex=routineExerciseLibrary.find(e=>e.id===select.value)||{};const host=row.querySelector('.re-thumb');if(host)host.innerHTML=exerciseThumbHtml(ex,'',routineEditorPhotoSex())};
  select.addEventListener('change',refreshThumb);refreshThumb();
  const techniqueSelect=row.querySelector('.re-technique'),techniqueDetail=row.querySelector('.re-technique-detail');
+ techniqueSelect.value=Object.hasOwn(VIC_ADVANCED_TECHNIQUES,prescription.technique)?prescription.technique:'normal';
+ const iso=prescription.isometry;for(const [key,value] of Object.entries({mode:iso?.mode||'independent',joint:iso?.joint||'knee',load:iso?.load||'body',pair:iso?.pair?.id||''}))row.querySelector('.re-iso-'+key).value=value;
  if(techniqueDetail&&prescription.detail===techniqueDefaultInstruction(prescription.technique))techniqueDetail.dataset.autoInstruction=prescription.detail;
- techniqueSelect?.addEventListener('change',()=>applyRoutineTechniqueInstruction(row,{force:true}));
+ techniqueSelect?.addEventListener('change',()=>{applyRoutineTechniqueInstruction(row,{force:true});syncRoutineIsometry(row);});
+ row.querySelector('.routine-isometry').addEventListener('input',()=>syncRoutineIsometry(row));
+ row.querySelector('.routine-isometry').addEventListener('change',()=>syncRoutineIsometry(row));
  techniqueDetail?.addEventListener('input',()=>{if(techniqueDetail.value!==techniqueDetail.dataset.autoInstruction)techniqueDetail.dataset.autoInstruction=''});
- applyRoutineTechniqueInstruction(row);
+ applyRoutineTechniqueInstruction(row);syncRoutineIsometry(row);
  refreshRoutineExerciseOrder(dayEl.querySelector('.routine-exercises'));
 }
 
@@ -7887,6 +8029,7 @@ function routineNextBlockSwaps(source,library,progression){
   let changed=0;
   for(const ex of exercises){
    if(changed>=allowance)break;
+   if(ex.notes&&parseExercisePrescription(ex.notes).isometry)continue;
    const current=byId.get(String(ex.exercise_id));
    const rec=progression.get(ex.id)?.rec;
    if(!current?.muscle_group||!current.name||!rec||rec.type==='no-data'||rec.type==='decrease')continue;
@@ -7980,6 +8123,7 @@ async function routineProgressionMap(source){
  const logsBySession=new Map();
  for(const l of logs){if(!logsBySession.has(l.session_id))logsBySession.set(l.session_id,[]);logsBySession.get(l.session_id).push(l)}
  for(const ex of exerciseRows){
+  if(parseExercisePrescription(ex.notes).isometry)continue; // timed prescriptions require manual trainer review
   const exSets=ex.sets||[], exSetIds=new Set(exSets.map(x=>x.id));
   const recent=(sessions||[]).filter(sess=>(logsBySession.get(sess.id)||[]).some(l=>exSetIds.has(l.workout_set_id))).slice(0,2).map(sess=>{
    const ls=(logsBySession.get(sess.id)||[]).filter(l=>exSetIds.has(l.workout_set_id));
@@ -8349,7 +8493,7 @@ async function createRoutineContentsBulk(routineId,dayEls){
     exercise_id:r.querySelector('.re-exercise').value,
     exercise_order:ei+1,
     rest_seconds:Number.isFinite(restRaw)?smartClamp(restRaw,0,900):null,
-    notes:buildExercisePrescription(r.querySelector('.re-technique')?.value,r.querySelector('.re-technique-detail')?.value,r.querySelector('.re-notes')?.value),
+    notes:routinePrescriptionForRow(r),
     is_archived:false
    });
   });
@@ -8369,9 +8513,9 @@ async function createRoutineContentsBulk(routineId,dayEls){
    r.dataset.weId=workoutExerciseId;
    r.dataset.originalExerciseId=r.querySelector('.re-exercise').value;
    const sets=Math.max(1,parseInt(r.querySelector('.re-sets').value||'1',10));
-   const min=parseInt(r.querySelector('.re-min').value||'0',10)||null;
-   const max=parseInt(r.querySelector('.re-max').value||'0',10)||null;
-   const rir=parseFloat(r.querySelector('.re-rir').value);
+   const min=routineIsometricOnly(r)?null:parseInt(r.querySelector('.re-min').value||'0',10)||null;
+   const max=routineIsometricOnly(r)?null:parseInt(r.querySelector('.re-max').value||'0',10)||null;
+   const rir=routineIsometricOnly(r)?NaN:parseFloat(r.querySelector('.re-rir').value);
    for(let setNumber=1;setNumber<=sets;setNumber++)setPayloads.push({
     workout_exercise_id:workoutExerciseId,set_number:setNumber,
     target_reps_min:min,target_reps_max:max,target_rir:Number.isFinite(rir)?rir:null,is_archived:false
@@ -8410,7 +8554,7 @@ function saveRoutineRecovery(){
   savedAt:new Date().toISOString(),days:[...document.querySelectorAll('#routineDays .routine-day-editor')].map(day=>({
    id:day.dataset.dayId||null,fields:routineRecoveryFields(day).filter(f=>!f.className.startsWith('re-')),
    exercises:[...day.querySelectorAll('.routine-exercise-row')].map(row=>({
-    weId:row.dataset.weId||'',originalExerciseId:row.dataset.originalExerciseId||'',setIds:row.dataset.setIds||'[]',fields:routineRecoveryFields(row)
+    weId:row.dataset.weId||'',originalExerciseId:row.dataset.originalExerciseId||'',setIds:row.dataset.setIds||'[]',isoPairSnapshot:row.dataset.isoPairSnapshot||'',fields:routineRecoveryFields(row)
    }))
   }))};
  try{localStorage.setItem(key,JSON.stringify(draft));
@@ -8435,9 +8579,9 @@ function restoreRoutineRecovery(){
   setRoutineCardioEnabled(day,day.querySelector('.routine-cardio-enabled').value==='1');
   for(const ex of data.exercises||[]){
    addRoutineExercise(day);const row=day.querySelector('.routine-exercises').lastElementChild;
-   routineApplyRecoveryFields(row,ex.fields);
+   restoreRoutineIsometryPair(row,ex.isoPairSnapshot);routineApplyRecoveryFields(row,ex.fields);
    row.dataset.weId=ex.weId;row.dataset.originalExerciseId=ex.originalExerciseId;row.dataset.setIds=ex.setIds;
-   row.querySelector('.re-exercise').dispatchEvent(new Event('change',{bubbles:true}));
+   row.querySelector('.re-exercise').dispatchEvent(new Event('change',{bubbles:true}));syncRoutineIsometry(row);
   }
  }
  document.getElementById('routineRecoveryStatus').textContent='Cambios recuperados · pulsa Guardar cambios para guardarlos en la cuenta';
@@ -8475,6 +8619,7 @@ async function saveRoutine(activate=false){
   const hasStrength=d.querySelectorAll('.routine-exercise-row').length>0;
   const hasCardio=d.querySelector('.routine-cardio-enabled')?.value==='1';
   if(!hasStrength&&!hasCardio){setAuthMessage('routineMsg','Cada día debe tener al menos un ejercicio o una pauta de cardio.');return}
+  for(const row of d.querySelectorAll('.routine-exercise-row'))if(row.querySelector('.re-technique')?.value==='isometric_timed'&&!routineIsometryFromRow(row)){setAuthMessage('routineMsg','Revisa la duración, el ángulo, la carga y el ejercicio A2 de las isometrías antes de guardar.');return}
   if(hasCardio){
    const minutes=parseInt(d.querySelector('.routine-cardio-minutes')?.value||'0',10);
    if(!Number.isFinite(minutes)||minutes<1||minutes>300){setAuthMessage('routineMsg','Los minutos de cardio deben estar entre 1 y 300.');return}
@@ -8508,11 +8653,11 @@ async function saveRoutine(activate=false){
    order:ei+1,
    exerciseId:r.querySelector('.re-exercise').value,
    sets:Math.max(1,parseInt(r.querySelector('.re-sets').value||'1')),
-   min:parseInt(r.querySelector('.re-min').value||'0')||null,
-   max:parseInt(r.querySelector('.re-max').value||'0')||null,
-   rir:Number.isFinite(parseFloat(r.querySelector('.re-rir').value))?parseFloat(r.querySelector('.re-rir').value):null,
+   min:routineIsometricOnly(r)?null:parseInt(r.querySelector('.re-min').value||'0')||null,
+   max:routineIsometricOnly(r)?null:parseInt(r.querySelector('.re-max').value||'0')||null,
+   rir:!routineIsometricOnly(r)&&Number.isFinite(parseFloat(r.querySelector('.re-rir').value))?parseFloat(r.querySelector('.re-rir').value):null,
    restSeconds:Number.isFinite(parseInt(r.querySelector('.re-rest')?.value,10))?parseInt(r.querySelector('.re-rest').value,10):null,
-   notes:buildExercisePrescription(r.querySelector('.re-technique')?.value,r.querySelector('.re-technique-detail')?.value,r.querySelector('.re-notes')?.value)
+   notes:routinePrescriptionForRow(r)
   }))
  }));
 
@@ -8651,12 +8796,12 @@ async function saveRoutine(activate=false){
    await routineWritePool(rows,async (r,ei)=>{
     const exercise_id=r.querySelector('.re-exercise').value;
     const sets=Math.max(1,parseInt(r.querySelector('.re-sets').value||'1'));
-    const min=parseInt(r.querySelector('.re-min').value||'0')||null;
-    const max=parseInt(r.querySelector('.re-max').value||'0')||null;
-    const rir=parseFloat(r.querySelector('.re-rir').value);
+    const min=routineIsometricOnly(r)?null:parseInt(r.querySelector('.re-min').value||'0')||null;
+    const max=routineIsometricOnly(r)?null:parseInt(r.querySelector('.re-max').value||'0')||null;
+    const rir=routineIsometricOnly(r)?NaN:parseFloat(r.querySelector('.re-rir').value);
     const restRaw=parseInt(r.querySelector('.re-rest')?.value||'',10);
     const rest_seconds=Number.isFinite(restRaw)?smartClamp(restRaw,0,900):null;
-    const notes=buildExercisePrescription(r.querySelector('.re-technique')?.value,r.querySelector('.re-technique-detail')?.value,r.querySelector('.re-notes')?.value);
+    const notes=routinePrescriptionForRow(r);
 
     let weId=r.dataset.weId||null;
     let setIds=[];
@@ -13273,7 +13418,7 @@ async function loadLoadProgression(clientId){
   let wes=[];
   if(dayIds.length){
    const {data,error}=await sb.from('workout_exercises')
-    .select('id,workout_day_id,exercise_id,exercise_order')
+    .select('id,workout_day_id,exercise_id,exercise_order,notes')
     .in('workout_day_id',dayIds)
     .eq('is_archived',false)
     .order('exercise_order',{ascending:true});
@@ -13361,8 +13506,9 @@ async function loadLoadProgression(clientId){
    const targetWeights=exSets.map(st=>lpNum(st.target_weight_kg)).filter(v=>v!=null&&v>0);
    const latestWeight=recent[0]?.weight;
    const currentWeight=latestWeight!=null?latestWeight:(targetWeights.length?lpMedian(targetWeights):null);
-   const rec=lpRecommendation(recent);
-   const proposedWeight=lpSuggestedWeight(rec.type,currentWeight,ex.name,ex.muscle_group);
+   const timed=Boolean(parseExercisePrescription(we.notes).isometry);
+   const rec=timed?{type:'no-data',confidence:'revisión manual',reason:'Isometría configurable: revisa la duración, el ángulo y la carga manualmente.'}:lpRecommendation(recent);
+   const proposedWeight=timed?null:lpSuggestedWeight(rec.type,currentWeight,ex.name,ex.muscle_group);
    return {workoutExercise:we,exercise:ex,day:dayMap.get(we.workout_day_id)||null,sets:exSets,recent,currentWeight,rec,proposedWeight};
   });
 
@@ -18540,7 +18686,7 @@ async function openPlanningDraft(kind,id){
    for(const d of snapshot.days||[]){
     addRoutineDay({id:d.id,cardio_enabled:true});const day=document.getElementById('routineDays').lastElementChild;
     routineApplyRecoveryFields(day,d.dayFields);setRoutineCardioEnabled(day,day.querySelector('.routine-cardio-enabled').value==='1');
-    for(const ex of d.exercises||[]){addRoutineExercise(day);const element=day.querySelector('.routine-exercises').lastElementChild;planningApplyFields(element,ex.fields);Object.assign(element.dataset,ex.dataset);element.querySelector('.re-exercise').dispatchEvent(new Event('change',{bubbles:true}));}
+    for(const ex of d.exercises||[]){addRoutineExercise(day);const element=day.querySelector('.routine-exercises').lastElementChild;restoreRoutineIsometryPair(element,ex.dataset?.isoPairSnapshot);planningApplyFields(element,ex.fields);Object.assign(element.dataset,ex.dataset);element.querySelector('.re-exercise').dispatchEvent(new Event('change',{bubbles:true}));syncRoutineIsometry(element);}
    }
   }else if(kind==='nutrition'){
    if(snapshot.sourceId){if(!await editNutritionPlan(snapshot.sourceId))return;}
