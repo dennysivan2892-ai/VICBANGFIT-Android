@@ -4238,11 +4238,12 @@ input:not([type="checkbox"]):not([type="radio"]):focus,select:focus,textarea:foc
       <div class="routine-system-grid">
         <div class="field"><label>Días</label><select id="routineAutoDays"><option value="1">1 día</option><option value="2">2 días</option><option value="3">3 días</option><option value="4" selected>4 días</option><option value="5">5 días</option><option value="6">6 días</option></select></div>
         <div class="field"><label>Sistema</label><select id="routineAutoSystem" onchange="routineToggleCustomSplit()"><option value="recommended">Recomendado</option><option value="fullbody">Full Body</option><option value="upper_lower">Torso / Pierna</option><option value="ppl">Push / Pull / Legs</option><option value="antagonist">Grupos antagonistas</option><option value="bodypart">División por músculos</option><option value="specialization">Especialización muscular</option><option value="custom">Distribución personalizada</option></select></div>
-        <div id="routineCustomSplitField" class="field wide" style="display:none"><label>Distribución personalizada por día</label><textarea id="routineCustomSplit" rows="5" placeholder="Día 1: Pecho + Bíceps&#10;Día 2: Cuádriceps&#10;Día 3: Espalda + Femoral&#10;Día 4: Glúteos + Hombros"></textarea><div class="muted tiny">Una línea por día. Respeta el orden escrito y reconoce Pectoral, Hombro/Deltoides, Aductores, Abductores, Gemelos, Abdomen y «Torso».</div></div>
+        <div id="routineCustomSplitField" class="field wide" style="display:none"><label>Distribución personalizada por día</label><textarea id="routineCustomSplit" rows="5" placeholder="Día 1: Pecho + Bíceps&#10;Día 2: Cuádriceps&#10;Día 3: Espalda + Femoral&#10;Día 4: Glúteos + Hombros"></textarea><div class="muted tiny">Una línea por sesión. Puedes escribir Lunes, Martes… para fijar el calendario; si escribes Día 1, Día 2… se propondrá una separación automáticamente. Respeta el orden escrito y reconoce Pectoral, Hombro/Deltoides, Aductores, Abductores, Gemelos, Abdomen y «Torso».</div></div>
         <div class="field"><label>Distribución muscular</label><select id="routineAutoVolumeProfile" onchange="routineUpdateVolumeProfileCopy()"><option value="male">Equilibrado</option><option value="female_lower">Prioridad pierna y glúteos</option><option value="female_balanced">Equilibrado · mismos ejercicios</option></select></div>
         <div class="field"><label>Frecuencia de todos los grupos</label><select id="routineAutoFrequency"><option value="1">1 día por semana</option><option value="2" selected>2 días por semana</option><option value="3">3 días por semana</option></select></div>
+        <div class="field"><label>Descanso muscular objetivo</label><select id="routineRecoveryHours" onchange="routineRenderRecoveryReview()"><option value="72" selected>72 h (2 días entre estímulos)</option><option value="48">48 h (1 día entre estímulos)</option></select><div class="muted tiny">Si la frecuencia no encaja en siete días, se mostrará un aviso.</div></div>
         <div class="field"><label>Selección de ejercicios</label><select id="routineAutoExerciseStyle"><option value="standard">General</option><option value="incline_pulldown">Inclinados, máquinas y jalones</option></select></div>
-        <div class="field"><label>Aplicar el cambio</label><select id="routineAutoApplyMode"><option value="reorganize" selected>Reorganizar la rutina actual</option><option value="replace">Generar una rutina nueva</option></select><div class="muted tiny">Reorganizar conserva ejercicios, series, repeticiones, RIR, descansos y técnicas; solo cambia su distribución por días.</div></div>
+        <div class="field"><label>Aplicar el cambio</label><select id="routineAutoApplyMode"><option value="reorganize" selected>Reorganizar la rutina actual</option><option value="replace">Generar una rutina nueva</option></select><div class="muted tiny">Reorganizar conserva los ejercicios compatibles y sus repeticiones, RIR, descansos y técnicas. Reparte las series según el nuevo objetivo semanal.</div></div>
         <div class="field"><label>Prioridad 1</label><select id="routineAutoPriorityOne"><option value="">Sin prioridad</option><option>Pecho</option><option>Espalda</option><option>Hombros</option><option>Bíceps</option><option>Tríceps</option><option>Cuádriceps</option><option>Femoral</option><option>Glúteos</option><option>Gemelos</option><option>Abdominales</option></select></div>
         <div class="field"><label>Frecuencia</label><select id="routineAutoFrequencyOne"><option value="1">F1</option><option value="2" selected>F2</option><option value="3">F3</option></select></div>
         <div class="field"><label>Series extra prioridad 1</label><select id="routineAutoBonusOne"><option value="1">+1 serie semanal</option><option value="2" selected>+2 series semanales</option></select></div>
@@ -4253,7 +4254,9 @@ input:not([type="checkbox"]):not([type="radio"]):focus,select:focus,textarea:foc
         <div class="field"><label>Crear propuesta</label><button class="btn" style="width:100%" type="button" onclick="generateRoutineStructureFromBuilder()">✨ Generar estructura</button></div>
       </div>
     </div>
+    <input type="hidden" id="routineRecoveryExpected" value="{}">
     <div id="routineVolumeSummary" class="routine-volume-summary"></div>
+    <div id="routineRecoveryReview" class="routine-volume-summary" aria-live="polite" hidden></div>
     <div id="routineDays" class="routine-days"></div>
     <div class="row" style="margin-top:12px;align-items:flex-start">
       <button class="btn dark" type="button" onclick="addRoutineDay()">＋ Añadir día</button>
@@ -7360,6 +7363,11 @@ async function loadRoutineExerciseLibrary(){
 }
 function setupRoutineModal(mode){
  const isEdit=mode==='edit';
+ const applyMode=document.getElementById('routineAutoApplyMode');if(applyMode)applyMode.value=isEdit?'reorganize':'replace';
+ const recoveryHours=document.getElementById('routineRecoveryHours');if(recoveryHours)recoveryHours.value='72';
+ const recoveryExpected=document.getElementById('routineRecoveryExpected');if(recoveryExpected)recoveryExpected.value='{}';
+ const recoveryReview=document.getElementById('routineRecoveryReview');if(recoveryReview){recoveryReview.hidden=true;recoveryReview.classList.remove('active');}
+ const volumeSummary=document.getElementById('routineVolumeSummary');if(volumeSummary){volumeSummary.classList.remove('active');volumeSummary.innerHTML=''}
  const clientControl=document.getElementById('routineClient');if(clientControl)clientControl.disabled=false;
  const title=document.getElementById('routineModalTitle');if(title)title.textContent=isEdit?'Editar rutina':'Crear rutina';
  const copy=document.getElementById('routineModalCopy');if(copy)copy.textContent=isEdit?'Modifica fuerza y cardio: días, ejercicios, series, minutos e intensidad.':'Prepara fuerza, cardio o ambos. Revisa la propuesta y pulsa Guardar rutina para asignarla al cliente.';
@@ -7461,6 +7469,7 @@ function routineBuilderPriorities(){
  ].filter(x=>x.muscle).filter((x,i,a)=>a.findIndex(y=>y.muscle===x.muscle)===i);
 }
 function routineReorganizeCurrentExercises(split,level='advanced',enforceCustomLimits=false,prescription=null,priorities=[],volumeProfile='male',exerciseStyle='standard'){
+ const oldDays=[...document.querySelectorAll('#routineDays .routine-day-editor')].map(day=>({fields:routineRecoveryFields(day).filter(f=>f.className.startsWith('routine-cardio-')||f.className==='routine-reminder-time'),cardio:day.querySelector('.routine-cardio-enabled')?.value==='1'}));
  const rows=[...document.querySelectorAll('#routineDays .routine-exercise-row')];
  if(!rows.length)return {changed:false,omitted:[]};
  const libraryById=new Map(routineExerciseLibrary.map(ex=>[String(ex.id),ex]));
@@ -7482,11 +7491,10 @@ function routineReorganizeCurrentExercises(split,level='advanced',enforceCustomL
  const wrap=document.getElementById('routineDays');wrap.innerHTML='';routineDayCounter=0;
  const missing=[];
  split.forEach((day,index)=>{
-  addRoutineDay({name:day.name,cardio_enabled:true});
+  addRoutineDay({name:day.name,weekday:day.weekday,reminder_time:null,cardio_enabled:true});
   const editor=wrap.lastElementChild;
-  editor.querySelector('.routine-cardio-enabled').value='0';
-  editor.querySelector('.routine-cardio-editor').classList.remove('active');
-  editor.querySelector('.routine-cardio-add').textContent='＋ Añadir cardio';
+  routineApplyRecoveryFields(editor,oldDays[index]?.fields||[]);
+  setRoutineCardioEnabled(editor,Boolean(oldDays[index]?.cardio));
   const container=editor.querySelector('.routine-exercises');
   assignments[index].forEach(row=>container.appendChild(row));
   if(prescription){
@@ -7515,14 +7523,15 @@ function routineReorganizeCurrentExercises(split,level='advanced',enforceCustomL
    const muscleRows=[...container.querySelectorAll('.routine-exercise-row')].filter(row=>smartExerciseCanonicalMuscle(libraryById.get(String(row.querySelector('.re-exercise')?.value||'')))===muscle);
    if(!muscleRows.length)continue;
    const total=enforceCustomLimits?smartCustomSessionSeries(muscle,day,split,priorities,level):smartSessionSeries(muscle,day,split,priorities,volumeProfile,level);
-   const distribution=smartSetDistribution(total,muscleRows.length);
+   const slots=enforceCustomLimits?smartCustomExerciseSlots(muscle,split,level):smartExerciseSlots(muscle,total,level);
+   const distribution=smartSetDistribution(muscleRows.length>=slots?total:Math.min(total,muscleRows.length*3),muscleRows.length);
    muscleRows.forEach((row,i)=>{const sets=row.querySelector('.re-sets');if(sets)sets.value=String(distribution[i]||1)});
   }
   refreshRoutineExerciseOrder(container);
   const present=new Set([...container.querySelectorAll('.routine-exercise-row')].map(row=>smartExerciseCanonicalMuscle(libraryById.get(String(row.querySelector('.re-exercise')?.value||'')))).filter(Boolean));
   day.muscles.filter(muscle=>!present.has(muscle)).forEach(muscle=>missing.push(`Día ${day.day}: ${muscle}`));
  });
- return {changed:true,omitted,missing};
+ return {changed:true,omitted,missing,removedCardio:oldDays.slice(split.length).filter(d=>d.cardio).length};
 }
 function generateRoutineStructureFromBuilder(){
  if(currentProfile?.role!=='trainer')return;
@@ -7534,32 +7543,39 @@ function generateRoutineStructureFromBuilder(){
  const applyMode=document.getElementById('routineAutoApplyMode')?.value||'reorganize';
  const frequency=Number(document.getElementById('routineAutoFrequency')?.value)||2;
  const priorities=routineBuilderPriorities();
+ if(system==='specialization'&&!priorities.length){setAuthMessage('routineMsg','Selecciona al menos un músculo prioritario para Especialización.');return}
  const existing=document.querySelectorAll('#routineDays .routine-exercise-row').length;
  const goalType=smartGoalType(document.getElementById('routineGoal')?.value||'Hipertrofia');
  const level=document.getElementById('routineAutoLevel')?.value||'beginner';
  const prescription=smartPrescription(goalType,level);
- const split=smartSplit(days,system,priorities,volumeProfile,frequency,customSplit);
+ const recoveryHours=smartRecoveryHours(document.getElementById('routineRecoveryHours')?.value);
+ const split=smartSplit(days,system,priorities,volumeProfile,frequency,customSplit,recoveryHours);
  if(system==='custom'&&!split.length){setAuthMessage('routineMsg','Añade al menos un grupo muscular válido en la distribución personalizada.');return}
  if(existing>0&&applyMode==='reorganize'){
   const customLimits=system==='custom';
-  const confirmation=customLimits?'Se redistribuirán los ejercicios entre los nuevos días. En la distribución personalizada se retirarán los ejercicios que superen el máximo por músculo y sesión. ¿Continuar?':'Se conservarán todos los ejercicios y sus ajustes, pero se redistribuirán entre los nuevos días. ¿Continuar?';
+  const confirmation='Se redistribuirán los ejercicios y las series entre los nuevos días; se retirarán los ejercicios incompatibles o que superen el máximo por músculo y sesión. Conserva el cardio de los días que permanezcan. ¿Continuar?';
   if(!confirm(confirmation))return;
   const result=routineReorganizeCurrentExercises(split,level,customLimits,prescription,priorities,volumeProfile,exerciseStyle);
-  smartRenderVolumeSummary(split,priorities,volumeProfile,level,exerciseStyle);
+  routineSetRecoveryExpected(split,system,priorities,volumeProfile,level);
+  routineApplyRecoveryCalendar(split,recoveryHours);
+  smartRenderVolumeSummary(split,priorities,volumeProfile,level,exerciseStyle,system==='custom');
   const omitted=result.omitted.length?` Se retiraron ${result.omitted.length} ejercicios sobrantes para respetar el máximo por músculo y sesión: ${result.omitted.join(', ')}.`:'';
   const missing=result.missing.length?` ⚠ Faltan ejercicios compatibles en la biblioteca para: ${result.missing.join(', ')}.`:'';
-  setAuthMessage('routineMsg',`Rutina actual reorganizada. Se conservaron los ajustes de los ejercicios incluidos.${omitted}${missing} Revisa la distribución antes de guardar.`);
-  toast(result.missing.length?'Revisión necesaria: faltan músculos sin ejercicios':result.omitted.length?`Rutina reorganizada · ${result.omitted.length} ejercicios sobrantes retirados`:'Rutina actual reorganizada ✓');return;
+  setAuthMessage('routineMsg',`Rutina actual reorganizada. Se conservaron los ajustes de los ejercicios incluidos.${omitted}${missing}${result.removedCardio?` Se retiraron ${result.removedCardio} pautas de cardio al reducir días.`:''} Revisa la distribución antes de guardar.`);
+  const report=routineRenderRecoveryReview();
+  toast(result.missing.length||report?.conflicts.length||report?.issues.length?'Rutina reorganizada · revisa los avisos':result.omitted.length?`Rutina reorganizada · ${result.omitted.length} ejercicios sobrantes retirados`:'Rutina actual reorganizada ✓');return;
  }
  if(existing>0&&!confirm('Se eliminará la estructura actual del editor y se generará una rutina nueva. ¿Continuar?'))return;
  routineDayCounter=0;document.getElementById('routineDays').innerHTML='';
  const customMissing=[];
  split.forEach(d=>{
   const exercises=smartBuildDayExercises(d,split,level,prescription,90,priorities,volumeProfile,exerciseStyle,system==='custom');
-  if(system==='custom')smartMissingCustomMuscles(d,exercises).forEach(muscle=>customMissing.push(`Día ${d.day}: ${muscle}`));
-  addRoutineDay({name:d.name,exercises});
+  smartMissingCustomMuscles(d,exercises).forEach(muscle=>customMissing.push(`Día ${d.day}: ${muscle}`));
+  addRoutineDay({name:d.name,weekday:d.weekday,reminder_time:null,exercises});
  });
- smartRenderVolumeSummary(split,priorities,volumeProfile,level,exerciseStyle);
+ routineSetRecoveryExpected(split,system,priorities,volumeProfile,level);
+ routineApplyRecoveryCalendar(split,recoveryHours);
+ smartRenderVolumeSummary(split,priorities,volumeProfile,level,exerciseStyle,system==='custom');
  const title=document.getElementById('routineName');
  if(!title.value.trim()||/^(Push\s*\/\s*Pull\s*\/\s*Legs|Torso\s*\/\s*Pierna|Full Body|Grupos antagonistas|Distribución personalizada|División por músculos|Especialización muscular|Recomendado)\b/i.test(title.value.trim())){
   const block=trainerRoutines.find(r=>r.id===editingRoutineId)?.block_number;
@@ -7567,7 +7583,8 @@ function generateRoutineStructureFromBuilder(){
  }
  const coverage=customMissing.length?` ⚠ No se encontraron ejercicios compatibles para: ${customMissing.join(', ')}.`:'';
  setAuthMessage('routineMsg',`Propuesta ${smartSystemLabel(system)} creada.${coverage} Revisa ejercicios, series, RIR y descansos antes de guardar.`);
- toast(customMissing.length?'Revisión necesaria: hay músculos sin ejercicios':`Estructura ${smartSystemLabel(system)} generada ✓`);
+ const report=routineRenderRecoveryReview();
+ toast(customMissing.length||report?.conflicts.length||report?.issues.length?'Propuesta generada · revisa los avisos':`Estructura ${smartSystemLabel(system)} generada ✓`);
 }
 function addRoutineDay(dayData=null){
  const wrap=document.getElementById('routineDays');const idx=++routineDayCounter;
@@ -7575,7 +7592,7 @@ function addRoutineDay(dayData=null){
  if(dayData?.id)div.dataset.dayId=dayData.id;
  const dayName=dayData?.name||`Día ${idx}`;
  const selectedWeekday=dayData?.weekday??'';
- const reminderTime=workoutTimeShort(dayData?.reminder_time)||'18:00';
+ const reminderTime=dayData&&Object.prototype.hasOwnProperty.call(dayData,'reminder_time')?workoutTimeShort(dayData.reminder_time):'18:00';
  const cardioEnabled=Boolean(dayData?.cardio_enabled);
  const cardioMinutes=Number(dayData?.cardio_minutes)||20;
  const cardioMachine=dayData?.cardio_machine||'cinta';
@@ -7589,7 +7606,7 @@ function addRoutineDay(dayData=null){
  <div class="routine-schedule-row">
    <div class="field"><label>Día de la semana</label><select class="routine-weekday">${routineWeekdayOptions(selectedWeekday)}</select></div>
    <div class="field"><label>Hora del recordatorio</label><input class="routine-reminder-time" type="time" value="${reminderTime}"></div>
-   <div class="routine-schedule-note">Si eliges un día fijo, el cliente recibirá un recordatorio push a esta hora. “Sin día fijo” desactiva el recordatorio automático.</div>
+   <div class="routine-schedule-note">Día fijo para planificar la recuperación. Si añades una hora, el cliente recibirá un recordatorio push; puedes dejarla vacía.</div>
  </div>
  <div class="routine-exercises"></div>
  <div class="routine-day-actions"><button class="btn dark mini-btn" type="button" onclick="addRoutineExercise(this.closest('.routine-day-editor'))">＋ Ejercicio</button><button class="btn dark mini-btn routine-cardio-add" type="button" onclick="setRoutineCardioEnabled(this.closest('.routine-day-editor'),true)">${cardioEnabled?'✓ Cardio añadido':'＋ Añadir cardio'}</button></div>
@@ -7610,7 +7627,7 @@ function addRoutineDay(dayData=null){
  wrap.appendChild(div);
  const exercises=[...(dayData?.exercises||[])].sort((a,b)=>(a.exercise_order||0)-(b.exercise_order||0));
  if(exercises.length)exercises.forEach(ex=>addRoutineExercise(div,ex));
- else if(!cardioEnabled)addRoutineExercise(div);
+ else if(!cardioEnabled&&!Array.isArray(dayData?.exercises))addRoutineExercise(div);
 }
 function addRoutineExercise(dayEl,exerciseData=null){
  const options=routineExerciseLibrary.map(e=>`<option value="${e.id}">${escHtml(e.name)}${e.muscle_group?' · '+escHtml(e.muscle_group):''}</option>`).join('');
@@ -7831,6 +7848,8 @@ async function activateRoutineBlock(routineId){
  const routine=trainerRoutines.find(r=>r.id===routineId);
  if(!routine){toast('No se encontró el bloque');return}
  if(routine.status!=='draft'){toast('Este bloque ya no está en borrador');await loadTrainerRoutines();return}
+ const recoveryDays=(routine.days||[]).filter(d=>!d.is_archived).map(d=>({...d,cardio:Boolean(d.cardio_enabled),...smartRecoveryExerciseLoads(d.exercises||[])}));
+ if(!routineConfirmRecovery(smartInspectRecovery(recoveryDays,72),true))return;
  const block=Number(routine.block_number)||2;
  if(!confirm(`Activar el Bloque ${block}? La rutina anterior pasará a inactiva y este será el bloque en uso para el cliente.`))return;
  try{
@@ -8091,7 +8110,7 @@ async function verifyRoutineSavedState(routineId,expectedDays){
  if(!routine)throw new Error('Supabase no confirmó los cambios de la rutina. Revisa los permisos de actualización.');
 
  const {data:days,error:dErr}=await routineRequest(sb.from('workout_days')
-  .select('id,day_number,name,is_archived')
+  .select('id,day_number,name,weekday,reminder_time,is_archived')
   .eq('routine_id',routineId)
   .eq('is_archived',false)
   .order('day_number',{ascending:true}));
@@ -8118,6 +8137,7 @@ async function verifyRoutineSavedState(routineId,expectedDays){
  for(const expectedDay of expectedDays){
   const savedDay=activeDays.find(d=>Number(d.day_number)===Number(expectedDay.dayNumber));
   if(!savedDay||savedDay.name!==expectedDay.name)throw new Error(`No se guardó correctamente el Día ${expectedDay.dayNumber}.`);
+  if(Number(savedDay.weekday||0)!==Number(expectedDay.weekday||0)||workoutTimeShort(savedDay.reminder_time)!==workoutTimeShort(expectedDay.reminderTime))throw new Error(`No se guardó el calendario del Día ${expectedDay.dayNumber}.`);
   const activeExercises=allExercises.filter(ex=>ex.workout_day_id===savedDay.id);
   if(activeExercises.length!==expectedDay.exercises.length)throw new Error(`El guardado de “${expectedDay.name}” quedó incompleto: faltan ejercicios.`);
   for(const expectedExercise of expectedDay.exercises){
@@ -8140,7 +8160,7 @@ function routineDayPayloadFromEditor(d,di,routineId){
  const dayName=d.querySelector('.routine-day-name').value.trim()||`Día ${di+1}`;
  const weekdayRaw=d.querySelector('.routine-weekday')?.value||'';
  const weekday=weekdayRaw?parseInt(weekdayRaw,10):null;
- const reminder_time=weekday?(d.querySelector('.routine-reminder-time')?.value||'18:00'):null;
+ const reminder_time=weekday?(d.querySelector('.routine-reminder-time')?.value||null):null;
  const cardio_enabled=d.querySelector('.routine-cardio-enabled')?.value==='1';
  const speedRaw=d.querySelector('.routine-cardio-speed')?.value||'';
  const inclineRaw=d.querySelector('.routine-cardio-incline')?.value||'';
@@ -8235,6 +8255,7 @@ function saveRoutineRecovery(){
  if(!key||!document.getElementById('routineBuilderModal')?.classList.contains('open'))return false;
  const draft={version:1,routineId:editingRoutineId,clientId:document.getElementById('routineClient').value,
   name:document.getElementById('routineName').value,goal:document.getElementById('routineGoal').value,
+  recoveryHours:document.getElementById('routineRecoveryHours')?.value||'72',recoveryExpected:routineReadRecoveryExpected(),
   savedAt:new Date().toISOString(),days:[...document.querySelectorAll('#routineDays .routine-day-editor')].map(day=>({
    id:day.dataset.dayId||null,fields:routineRecoveryFields(day).filter(f=>!f.className.startsWith('re-')),
    exercises:[...day.querySelectorAll('.routine-exercise-row')].map(row=>({
@@ -8253,6 +8274,8 @@ function restoreRoutineRecovery(){
  if(!confirm('Hay cambios pendientes guardados en este dispositivo. ¿Quieres recuperarlos?'))return;
  if(draft.routineId){editingRoutineId=draft.routineId;setupRoutineModal('edit')}
  document.getElementById('routineName').value=draft.name||'';document.getElementById('routineGoal').value=draft.goal||'';
+ document.getElementById('routineRecoveryHours').value=String(smartRecoveryHours(draft.recoveryHours));
+ document.getElementById('routineRecoveryExpected').value=JSON.stringify(draft.recoveryExpected||{});
  document.getElementById('routineDays').innerHTML='';routineDayCounter=0;
  for(const data of draft.days||[]){
   addRoutineDay({id:data.id,cardio_enabled:true});
@@ -8288,7 +8311,7 @@ window.addEventListener('pagehide',saveRoutineRecovery);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')saveRoutineRecovery()});
 
 async function saveRoutine(activate=false){
- if(!activate&&!routineEditingActivePlan())return savePlanningDraft('training');
+ if(!activate&&!routineEditingActivePlan()){routineRenderRecoveryReview();return savePlanningDraft('training');}
  if(trainerProposalBusy||routineSaving||routineGroupCheckBusy||shareRoutineBusy||vicDataMutationActive())return;
  const btn=document.getElementById('saveRoutineBtn');
  const client_id=document.getElementById('routineClient').value;
@@ -8307,6 +8330,7 @@ async function saveRoutine(activate=false){
   }
  }
 
+ if(!routineConfirmRecovery(routineRenderRecoveryReview(),activate||Object.keys(routineReadRecoveryExpected()).length>0))return;
  const wasEditing=Boolean(editingRoutineId);
  const targetRoutineId=editingRoutineId;
  const existingRoutine=wasEditing?trainerRoutines.find(r=>r.id===targetRoutineId):null;
@@ -8326,6 +8350,8 @@ async function saveRoutine(activate=false){
  // nueva lectura de Supabase antes de cerrar el editor.
  const expectedDays=dayEls.map((d,di)=>({
   dayNumber:di+1,
+  weekday:Number(d.querySelector('.routine-weekday')?.value)||null,
+  reminderTime:d.querySelector('.routine-weekday')?.value?d.querySelector('.routine-reminder-time')?.value||null:null,
   name:d.querySelector('.routine-day-name').value.trim()||`Día ${di+1}`,
   exercises:[...d.querySelectorAll('.routine-exercise-row')].map((r,ei)=>({
    order:ei+1,
@@ -8379,7 +8405,7 @@ async function saveRoutine(activate=false){
    const dayName=d.querySelector('.routine-day-name').value.trim()||`Día ${di+1}`;
    const weekdayRaw=d.querySelector('.routine-weekday')?.value||'';
    const weekday=weekdayRaw?parseInt(weekdayRaw):null;
-   const reminder_time=weekday?(d.querySelector('.routine-reminder-time')?.value||'18:00'):null;
+   const reminder_time=weekday?(d.querySelector('.routine-reminder-time')?.value||null):null;
    const cardio_enabled=d.querySelector('.routine-cardio-enabled')?.value==='1';
    const cardio_machine=cardio_enabled?(d.querySelector('.routine-cardio-machine')?.value||'cinta'):null;
    const cardio_minutes=cardio_enabled?Math.max(1,parseInt(d.querySelector('.routine-cardio-minutes')?.value||'20',10)):null;
@@ -13335,10 +13361,157 @@ function smartCustomSplit(text,days){
  return String(text||'').split(/\n+/).map((line,i)=>{
   const raw=line.replace(/^\s*(?:día\s*)?\d+\s*[:.\-]?\s*/i,'').trim();
   const muscles=smartCustomMusclesInOrder(raw);
-  return muscles.length?{day:i+1,name:muscles.join(' + '),muscles}:null;
+  const fixedWeekday=['lunes','martes','miercoles','jueves','viernes','sabado','domingo'].findIndex(name=>smartNorm(raw).startsWith(name))+1;
+  return muscles.length?{day:i+1,name:muscles.join(' + '),muscles,...(fixedWeekday?{fixedWeekday}:{})}:null;
  }).filter(Boolean).slice(0,smartClamp(Number(days)||1,1,6));
 }
-function smartSplit(days,system='recommended',priorities=[],volumeProfile='male',frequency=2,customText=''){
+// Calendar rules are planning defaults, not physiological guarantees. The week
+// is circular: Sunday -> Monday is one day, not six. Weekday numbers are ISO.
+function smartRecoveryHours(value){return Number(value)===48?48:72}
+function smartCombinations(values,count,start=0,prefix=[],out=[]){
+ if(prefix.length===count){out.push(prefix);return out}
+ for(let i=start;i<=values.length-(count-prefix.length);i++)smartCombinations(values,count,i+1,[...prefix,values[i]],out);
+ return out;
+}
+function smartWeekdayName(day){return ['','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'][Number(day)]||'Sin día fijo'}
+function smartCalendarOptions(days){
+ const pins=days.map(d=>Number(d.fixedWeekday)||0);
+ const combos=smartCombinations([1,2,3,4,5,6,7],days.length).filter(week=>pins.every((pin,i)=>!pin||pin===week[i]));
+ // Inconsistent explicit weekdays must remain visible for trainer review.
+ return combos.length?combos:[pins.map((pin,i)=>pin||0)];
+}
+function smartRecoveryGap(a,b){return Math.min(Math.abs(a-b),7-Math.abs(a-b))*24}
+function smartRecoveryMuscleLoad(muscles){
+ const loads={};
+ for(const muscle of muscles||[])loads[muscle]={direct:4,indirect:0};
+ const related={Pecho:['Tríceps','Hombros'],Espalda:['Bíceps'],Hombros:['Tríceps'],Cuádriceps:['Glúteos','Aductores'],Femoral:['Glúteos']};
+ for(const muscle of muscles||[])for(const secondary of related[muscle]||[]){
+  const load=loads[secondary]||(loads[secondary]={direct:0,indirect:0});load.indirect+=2;
+ }
+ return loads;
+}
+function smartRecoveryConflicts(days,hours=72){
+ const conflicts=[],minimum=smartRecoveryHours(hours);
+ const scheduled=days.filter(d=>Number(d.weekday)>=1&&Number(d.weekday)<=7);
+ for(let i=0;i<scheduled.length;i++)for(let j=i+1;j<scheduled.length;j++){
+  const a=scheduled[i],b=scheduled[j],gap=smartRecoveryGap(Number(a.weekday),Number(b.weekday));
+  for(const [muscle,left] of Object.entries(a.loads||{})){
+   const right=b.loads?.[muscle];if(!right)continue;
+   const leftDirect=left.direct>0,rightDirect=right.direct>0;
+   if(!(leftDirect||left.indirect>=2)||!(rightDirect||right.indirect>=2))continue;
+   const direct=leftDirect&&rightDirect;
+   const required=direct?minimum:48;
+   if(gap<required)conflicts.push({muscle,gap,required,direct,a:a.weekday,b:b.weekday,leftDirect,rightDirect});
+  }
+ }
+ return conflicts;
+}
+function smartRecoveryCost(days,hours){
+ return smartRecoveryConflicts(days,hours).reduce((sum,c)=>sum+(c.gap<48?(c.direct?250:125)*(48-c.gap)/24:0)+(c.direct?65:12)*(c.required-c.gap)/24,0);
+}
+function smartAssignWeekdays(days,hours=72){
+ if(!days.length)return [];
+ let best=null,bestScore=Infinity;
+ for(const week of smartCalendarOptions(days)){
+  const candidate=days.map((d,i)=>({...d,weekday:week[i]||null,loads:d.loads||smartRecoveryMuscleLoad(d.muscles)}));
+  const score=smartRecoveryCost(candidate,hours)*100+week.reduce((n,day,i)=>n+(days[i].weekday?Math.abs(day-days[i].weekday):day),0);
+  if(score<bestScore){best=candidate;bestScore=score}
+ }
+ return best.map(({loads,...day})=>day);
+}
+function smartImproveAutomaticOrder(days,hours=72){
+ if(days.length<2||days.some(d=>d.fixedWeekday))return days;
+ const source=days.map(d=>({...d,loads:smartRecoveryMuscleLoad(d.muscles)}));
+ let best=source,bestCost=smartRecoveryCost(source,hours);
+ if(!bestCost)return days;
+ const visit=(assigned,unused)=>{
+  if(assigned.length===source.length){
+   const cost=smartRecoveryCost(assigned,hours);
+   if(cost<bestCost){best=assigned;bestCost=cost}return;
+  }
+  if(!bestCost)return;
+  const i=assigned.length;
+  for(const weekday of unused)visit([...assigned,{...source[i],weekday}],unused.filter(d=>d!==weekday));
+ };
+ // A repeating week is rotationally invariant. Anchor its first session on
+ // Monday and search all other distinct weekdays (at most 720 permutations).
+ visit([{...source[0],weekday:1}],[2,3,4,5,6,7]);
+ return best.sort((a,b)=>a.weekday-b.weekday).map(({loads,...d},i)=>({...d,day:i+1}));
+}
+// A template is a preference, but an explicit Push/Pull/Legs or Torso/Pierna
+// must not have unrelated muscles added merely to achieve a frequency number.
+// Search feasible calendars and candidate placements, then report any unmet
+// frequency rather than silently mixing incompatible sessions.
+function smartAllocateCalendar(rows,targets,system,hours=72){
+ const base=rows.map((r,i)=>({day:i+1,name:r[0],muscles:[...r[1]]}));
+ const lower=new Set(['Cuádriceps','Femoral','Glúteos','Gemelos','Aductores','Abductores']);
+ const all=base.map((_,i)=>i);
+ const options=targets.map(p=>{
+  const preferred=all.filter(i=>base[i].muscles.includes(p.muscle));
+  let eligible=preferred;
+  if(p.muscle==='Abdominales'){
+   // Core away from leg sessions when enough upper sessions exist.
+   eligible=all.filter(i=>!base[i].muscles.some(m=>lower.has(m)));
+   if(eligible.length<p.frequency)eligible=[...new Set([...eligible,...all])];
+  }else if(system==='recommended'||system==='fullbody'||system==='specialization'){
+   const compatible=all.filter(i=>mIsNotCore(base[i].muscles,lower.has(p.muscle)));
+   eligible=[...new Set([...preferred,...compatible])].sort((a,b)=>a-b);
+   if(system==='recommended'&&!lower.has(p.muscle)){
+    const matching=eligible.filter(i=>{const n=base[i].name.toLowerCase();return (!n.startsWith('empuje')||!['Espalda','Bíceps'].includes(p.muscle))&&(!n.startsWith('tirón')||!['Pecho','Tríceps'].includes(p.muscle))});
+    if(matching.length>=p.frequency)eligible=matching;
+   }
+   if(eligible.length<p.frequency)eligible=all;
+  }else if(system==='ppl'||system==='upper_lower'){
+   // Allow analogous sessions of the same kind (e.g. a second leg day).
+   // For an explicitly requested priority, infer the compatible session.
+   eligible=all.filter(i=>{
+    const name=base[i].name.toLowerCase();
+    if(system==='upper_lower')return lower.has(p.muscle)?name.startsWith('pierna'):name.startsWith('torso');
+    return lower.has(p.muscle)?name.startsWith('pierna'):['Espalda','Bíceps'].includes(p.muscle)?name.startsWith('tirón'):name.startsWith('empuje');
+   });
+  }
+  const count=Math.min(p.frequency,eligible.length);
+  return {...p,preferred,choices:smartCombinations(eligible,count)};
+ });
+ function mIsNotCore(muscles,isLower){return muscles.some(m=>m!=='Abdominales'&&lower.has(m)===isLower)}
+ let best=null,bestScore=Infinity;
+ for(const week of smartCalendarOptions(base)){
+  const placements=new Map();let assembling=true;
+  const makeDays=()=>base.map((d,i)=>{
+   const present=targets.filter(p=>placements.get(p.muscle)?.includes(i)).map(p=>p.muscle);
+   const muscles=[...d.muscles.filter(m=>present.includes(m)),...present.filter(m=>!d.muscles.includes(m))];
+   return {...d,muscles,weekday:week[i],loads:smartRecoveryMuscleLoad(muscles)};
+  });
+  const cost=()=>{
+   const days=makeDays();
+   const movement=options.reduce((n,p)=>n+(placements.get(p.muscle)||[]).filter(i=>!p.preferred.includes(i)).length,0);
+   const load=days.reduce((n,d)=>{const weight=d.muscles.reduce((s,m)=>s+(['Pecho','Espalda','Cuádriceps','Femoral','Glúteos'].includes(m)?4:m==='Abdominales'?1:2),0);const fullBodyMismatch=!assembling&&system==='fullbody'&&(!d.muscles.some(m=>lower.has(m))||!d.muscles.some(m=>!lower.has(m)&&m!=='Abdominales'))?80:0;return n+(!assembling&&weight===0?8000:0)+fullBodyMismatch+Math.pow(Math.max(0,weight-18),2)*3+Math.pow(Math.max(0,8-weight),2)*0.4+weight*weight*0.018},0);
+   return smartRecoveryCost(days,hours)*20+movement*9+load;
+  };
+  // Coordinate search with deterministic tie breaking. Each choice preserves
+  // the attainable requested count; a whole-week score catches overlapping arms.
+  const order=[...options].sort((a,b)=>a.choices.length-b.choices.length||targets.findIndex(t=>t.muscle===a.muscle)-targets.findIndex(t=>t.muscle===b.muscle));
+  for(const p of order){
+   let selected=p.choices[0]||[],score=Infinity;
+   for(const choice of p.choices){placements.set(p.muscle,choice);const value=cost();if(value<score){score=value;selected=choice}}
+   placements.set(p.muscle,selected);
+  }
+  assembling=false;
+  for(let pass=0;pass<3;pass++)for(const p of order){
+   let selected=placements.get(p.muscle),score=cost();
+   for(const choice of p.choices){placements.set(p.muscle,choice);const value=cost();if(value<score-1e-8){score=value;selected=choice}}
+   placements.set(p.muscle,selected);
+  }
+  const score=cost()+week.reduce((a,b)=>a+b,0)*0.01;
+  if(score<bestScore){best=makeDays();bestScore=score}
+ }
+ const scheduled=(best||base).map(({loads,...d})=>d);
+ const result=['antagonist','bodypart','specialization'].includes(system)?smartImproveAutomaticOrder(scheduled,hours):scheduled;
+ result.requestedFrequency=Object.fromEntries(targets.map(p=>[p.muscle,p.frequency]));
+ return result;
+}
+
+function smartSplit(days,system='recommended',priorities=[],volumeProfile='male',frequency=2,customText='',recoveryHours=72){
  const count=smartClamp(Number(days)||3,1,6);
  const balancedFive=[
   ['Pierna A · cuádriceps',['Cuádriceps','Femoral','Glúteos','Gemelos','Aductores']],
@@ -13356,7 +13529,7 @@ function smartSplit(days,system='recommended',priorities=[],volumeProfile='male'
   specialization:[['Prioridad A',[]],['Torso',['Pecho','Espalda','Hombros']],['Pierna',['Cuádriceps','Femoral','Glúteos','Gemelos']],['Prioridad B',[]],['Torso complementario',['Espalda','Pecho','Bíceps','Tríceps']],['Pierna complementaria',['Femoral','Cuádriceps','Glúteos','Abdominales']]]
  };
  let rows;
- if(system==='custom')return smartCustomSplit(customText,count);
+ if(system==='custom')return smartAssignWeekdays(smartCustomSplit(customText,count),recoveryHours);
  // The five-day balanced template belongs only to "recommended". Explicit
  // systems must always keep the structure selected by the trainer.
  if(count===5&&system==='recommended'){
@@ -13376,19 +13549,19 @@ function smartSplit(days,system='recommended',priorities=[],volumeProfile='male'
   const cycle=cycles[system]||cycles.fullbody;
   rows=Array.from({length:count},(_,i)=>{const src=cycle[i%cycle.length];return [`${src[0]}${i>=cycle.length?' '+(Math.floor(i/cycle.length)+1):''}`,[...src[1]]]});
  }
- const valid=(priorities||[]).filter(p=>p?.muscle).map(p=>({muscle:p.muscle,frequency:smartClamp(Number(p.frequency)||2,1,Math.min(3,count)),bonus:smartClamp(Number(p.bonus)||1,1,2)}));
+ const valid=(priorities||[]).filter(p=>p?.muscle).filter((p,i,a)=>a.findIndex(x=>x.muscle===p.muscle)===i).map(p=>({muscle:p.muscle,frequency:smartClamp(Number(p.frequency)||2,1,3),bonus:smartClamp(Number(p.bonus)||1,1,2)}));
  if(system==='specialization'&&valid.length){
   rows.forEach((row,i)=>{if(row[0].startsWith('Prioridad'))row[1]=valid.map(p=>p.muscle)});
  }
  // A selected frequency is an exact weekly occurrence count, not a minimum.
  const lower=new Set(['Cuádriceps','Femoral','Glúteos','Gemelos','Aductores']);
  const targets=[...valid];
- const generalFrequency=smartClamp(Number(frequency)||2,1,Math.min(3,count));
+ const generalFrequency=smartClamp(Number(frequency)||2,1,3);
  // Every automatic system must honour the selected weekly frequency. The
  // custom system is literal and was returned above, so its written frequency
  // is never changed here.
  if(system!=='custom'){
-  for(const muscle of [...new Set(rows.flatMap(r=>r[1]))]){
+  for(const muscle of [...new Set([...rows.flatMap(r=>r[1]),'Pecho','Espalda','Hombros','Bíceps','Tríceps','Cuádriceps','Femoral','Glúteos','Gemelos'])]){
    if(muscle!=='Abdominales'&&!targets.some(p=>p.muscle===muscle))targets.push({muscle,frequency:generalFrequency});
   }
  }
@@ -13397,23 +13570,11 @@ function smartSplit(days,system='recommended',priorities=[],volumeProfile='male'
    if(!targets.some(p=>p.muscle===muscle))targets.push({muscle,frequency:2});
   }
  }
- for(const p of targets){
-  const ranked=rows.map((r,i)=>({r,i})).sort((a,b)=>{
-   const score=({r})=>(r[1].includes(p.muscle)?100:0)+(lower.has(p.muscle)&&r[1].some(m=>lower.has(m))?20:0)-r[1].length;
-   return score(b)-score(a)||a.i-b.i;
-  });
-  const selected=new Set(ranked.slice(0,p.frequency).map(x=>x.i));
-  rows.forEach((r,i)=>{if(!selected.has(i))r[1]=r[1].filter(m=>m!==p.muscle);else if(!r[1].includes(p.muscle))r[1].push(p.muscle)});
- }
- // Spread the four weekly core sets across two upper-body sessions.
- rows.forEach(r=>{r[1]=r[1].filter(m=>m!=='Abdominales')});
- const upper=rows.filter(r=>!r[1].some(m=>lower.has(m)));
  const corePriority=valid.find(p=>p.muscle==='Abdominales');
- const coreFrequency=corePriority?corePriority.frequency:generalFrequency;
- const coreCandidates=[...upper,...rows.filter(r=>!upper.includes(r))];
- const coreDays=coreCandidates.slice(0,coreFrequency);
- coreDays.forEach(r=>r[1].push('Abdominales'));
- return rows.map((x,i)=>({day:i+1,name:x[0],muscles:[...new Set(x[1])]}));
+ // Core keeps its independent weekly target and preferred non-leg placement.
+ rows.forEach(r=>{r[1]=r[1].filter(m=>m!=='Abdominales')});
+ if(!corePriority)targets.push({muscle:'Abdominales',frequency:generalFrequency});
+ return smartAllocateCalendar(rows,targets,system,recoveryHours);
 }
 function smartPrescription(goalType,level){
  if(level==='beginner')return {
@@ -13542,24 +13703,150 @@ function smartBuildDayExercises(day,days,level,prescription,restSeconds,prioriti
   }
   if(!choices.length)continue;
   // Missing library entries must not turn into excessive sets on the remaining exercises.
-  const distribution=smartSetDistribution(Math.min(sessionSeries,choices.length*3),choices.length);
+  const distribution=smartSetDistribution(choices.length===slots?sessionSeries:Math.min(sessionSeries,choices.length*3),choices.length);
   choices.forEach((ex,i)=>{
    exercises.push({exercise_id:ex.id,rest_seconds:restSeconds||90,sets:smartMakeSetData({...prescription,sets:distribution[i]})});
   });
  }
  return exercises;
 }
-function smartRenderVolumeSummary(days,priorities=[],volumeProfile='male',level='advanced',exerciseStyle='standard'){
+function smartRenderVolumeSummary(days,priorities=[],volumeProfile='male',level='advanced',exerciseStyle='standard',customMode=false){
  const box=document.getElementById('routineVolumeSummary');if(!box)return;
  const muscles=[...new Set((days||[]).flatMap(d=>d.muscles))];
  const missing=muscles.map(m=>{
-  const used=new Set();
-  for(let i=0;i<smartExerciseSlots(m,null,level);i++){const ex=smartFindExerciseByMuscle(m,used,level,1,exerciseStyle);if(!ex)break;used.add(ex.id)}
-  return {muscle:m,available:used.size,required:smartExerciseSlots(m,null,level)};
+  const used=new Set();const required=customMode?smartCustomExerciseSlots(m,days,level):smartExerciseSlots(m,null,level);
+  for(let i=0;i<required;i++){const ex=smartFindExerciseByMuscle(m,used,level,1,exerciseStyle);if(!ex)break;used.add(ex.id)}
+  return {muscle:m,available:used.size,required};
  }).filter(m=>m.available<m.required);
- box.innerHTML=`<b>📊 Volumen semanal propuesto</b><div class="muted tiny" style="margin:3px 0 7px">${escHtml(smartVolumeProfileLabel(volumeProfile))} · ${escHtml(smartLevelVolumeLabel(level))} · 3 series base editables · prioridades: +1/+2 series semanales.</div><div>${muscles.map(m=>`${escHtml(m)}: <b>${smartWeeklySeries(m,priorities,volumeProfile,level,days.filter(d=>d.muscles.includes(m)).length)} series objetivo</b> · ${days.filter(d=>d.muscles.includes(m)).length} días`).join(' · ')}</div>${missing.length?`<div class="muted tiny">⚠ Biblioteca insuficiente: ${missing.map(m=>`${escHtml(m.muscle)} (${m.available}/${m.required} ejercicios compatibles)`).join(', ')}. Completa la selección antes de asignar; no se duplican ejercicios ni se añaden alternativas incompatibles con el nivel.</div>`:''}`;
+ box.innerHTML=`<b>📊 Volumen semanal propuesto</b><div class="muted tiny" style="margin:3px 0 7px">${escHtml(smartVolumeProfileLabel(volumeProfile))} · ${escHtml(smartLevelVolumeLabel(level))} · 3 series base editables · prioridades: +1/+2 series semanales.</div><div>${muscles.map(m=>`${escHtml(m)}: <b>${customMode?days.reduce((n,d)=>n+smartCustomSessionSeries(m,d,days,priorities,level),0):smartWeeklySeries(m,priorities,volumeProfile,level,days.filter(d=>d.muscles.includes(m)).length)} series objetivo</b> · ${days.filter(d=>d.muscles.includes(m)).length} días`).join(' · ')}</div>${missing.length?`<div class="muted tiny">⚠ Biblioteca insuficiente: ${missing.map(m=>`${escHtml(m.muscle)} (${m.available}/${m.required} ejercicios compatibles)`).join(', ')}. Completa la selección antes de asignar; no se duplican ejercicios ni se añaden alternativas incompatibles con el nivel.</div>`:''}`;
  box.classList.add('active');
 }
+// Secondary stimulus is estimated from the movement, not the day title. Only
+// meaningful estimated indirect work (>=2 weighted sets) is flagged; it never
+// counts as a direct training day or as a full direct set.
+function smartExerciseSecondaryMuscles(exercise,muscle=smartExerciseCanonicalMuscle(exercise)){
+ const n=smartNorm(exercise?.name);
+ if(muscle==='Pecho'&&/press|flexion|fondo/.test(n)&&!/apertura|peck|cruce/.test(n))return ['Tríceps','Hombros'];
+ if(muscle==='Espalda'&&/jalon|remo|dominada|pull.up/.test(n)&&!/pullover|brazos rectos/.test(n))return ['Bíceps'];
+ if(muscle==='Espalda'&&/rack pull|peso muerto/.test(n))return ['Glúteos','Femoral'];
+ if(muscle==='Hombros'&&/press|militar|arnold/.test(n))return ['Tríceps'];
+ if(muscle==='Cuádriceps'&&/sentadilla|squat|prensa|zancada|estocada|step.up/.test(n))return ['Glúteos','Aductores'];
+ if(muscle==='Femoral'&&/peso muerto|rumano|buenos dias|bisagra/.test(n))return ['Glúteos'];
+ if(muscle==='Glúteos'&&/peso muerto|rumano|buenos dias|bisagra/.test(n))return ['Femoral','Espalda'];
+ if(muscle==='Glúteos'&&/sentadilla|squat/.test(n))return ['Cuádriceps','Aductores'];
+ if(muscle==='Glúteos'&&/swing/.test(n))return ['Femoral'];
+ if(muscle==='Aductores'&&/zancada/.test(n))return ['Cuádriceps','Glúteos'];
+ if(muscle==='Cuádriceps'&&/thruster/.test(n))return ['Hombros','Tríceps','Glúteos'];
+ if(muscle==='Tríceps'&&/fondo|press cerrado/.test(n))return ['Pecho','Hombros'];
+ return [];
+}
+function smartRecoveryExerciseLoads(rows,library=[]){
+ const index=new Map(library.map(ex=>[String(ex.id),ex])),loads={},unknown=[],seen=new Set(),duplicates=[];
+ for(const row of rows||[]){
+  if(row.is_archived)continue;
+  const exercise=index.get(String(row.exercise_id))||row;
+  const id=String(row.exercise_id||'');
+  if(id&&seen.has(id))duplicates.push(exercise.name||id);if(id)seen.add(id);
+  const name=smartNorm(exercise.name);
+  const muscle=smartExerciseCanonicalMuscle(exercise)||(/peso muerto|kettlebell swing/.test(name)?'Glúteos':/thruster/.test(name)?'Cuádriceps':null);
+  if(!muscle){unknown.push(exercise.name||'Ejercicio sin grupo reconocido');continue}
+  const sets=Array.isArray(row.sets)?row.sets.filter(s=>!s.is_archived&&!s.is_warmup):null;
+  const count=sets?sets.length:Math.max(0,Number(row.sets)||0);
+  if(!count)continue;
+  const indirect=sets?sets.reduce((n,s)=>n+(s.target_rir!=null&&Number(s.target_rir)>=4?0.25:0.5),0):count*(row.rir!=null&&Number(row.rir)>=4?0.25:0.5);
+  const load=loads[muscle]||(loads[muscle]={direct:0,indirect:0});load.direct+=count;
+  for(const secondary of smartExerciseSecondaryMuscles(exercise,muscle)){
+   const secondaryLoad=loads[secondary]||(loads[secondary]={direct:0,indirect:0});secondaryLoad.indirect+=indirect;
+  }
+ }
+ return {loads,unknown,duplicates,exerciseCount:(rows||[]).filter(r=>!r.is_archived).length};
+}
+function smartRecoveryExpected(split,system,priorities=[],volumeProfile='male',level='advanced'){
+ const muscles=[...new Set(split.flatMap(d=>d.muscles))];
+ const counts=system==='custom'?Object.fromEntries(muscles.map(m=>[m,split.filter(d=>d.muscles.includes(m)).length])):(split.requestedFrequency||Object.fromEntries(muscles.map(m=>[m,split.filter(d=>d.muscles.includes(m)).length])));
+ return Object.fromEntries(Object.entries(counts).map(([m,frequency])=>[m,{frequency,sets:system==='custom'?split.reduce((n,d)=>n+(d.muscles.includes(m)?smartCustomSessionSeries(m,d,split,priorities,level):0),0):smartWeeklySeries(m,priorities,volumeProfile,level,frequency)}]));
+}
+function smartInspectRecovery(days,hours=72,expected={}){
+ const conflicts=smartRecoveryConflicts(days,hours),weekly={},directDays=new Map(),issues=[],cautions=[];
+ for(const day of days){
+  const label=day.weekday?smartWeekdayName(day.weekday):day.name||'Día '+day.day;
+  for(const [muscle,load] of Object.entries(day.loads||{})){
+   const w=weekly[muscle]||(weekly[muscle]={frequency:0,sets:0,indirect:0});
+   if(load.direct>0){const seen=directDays.get(muscle)||new Set();seen.add(day.weekday?`fixed-${day.weekday}`:day);directDays.set(muscle,seen);w.frequency=seen.size;w.sets+=load.direct}w.indirect+=load.indirect;
+  }
+  if(day.unknown?.length)cautions.push(`${label}: grupo muscular no reconocido en ${day.unknown.join(', ')}.`);
+  if(day.duplicates?.length)issues.push(`${label}: ejercicios duplicados (${day.duplicates.join(', ')}).`);
+  if(day.exerciseCount===0&&!day.cardio)issues.push(`${label}: sesión sin ejercicios ni cardio; revisa la biblioteca o el reparto.`);
+  if(day.exerciseCount>20)issues.push(`${label}: ${day.exerciseCount} ejercicios; revisa la duración y el volumen.`);
+ }
+ for(const [muscle,target] of Object.entries(expected||{})){
+  const actual=weekly[muscle]||{frequency:0,sets:0};
+  if(actual.frequency!==target.frequency)issues.push(`${muscle}: ${actual.frequency}/${target.frequency} estímulos directos previstos.`);
+  if(actual.sets!==target.sets)issues.push(`${muscle}: ${actual.sets}/${target.sets} series directas previstas.`);
+ }
+ const missingSchedule=days.some(d=>d.exerciseCount>0&&!d.weekday);
+ if(missingSchedule)cautions.push('Hay sesiones sin día fijo. No se puede verificar el descanso de toda la semana hasta asignar días.');
+ const fixed=days.filter(d=>d.exerciseCount>0&&d.weekday).map(d=>Number(d.weekday));
+ if(new Set(fixed).size!==fixed.length)cautions.push('Hay varias sesiones el mismo día; comprueba que es intencionado.');
+ return {conflicts,weekly,issues,cautions,missingSchedule};
+}
+function smartRecoveryConflictText(c){
+ const kind=c.direct?'directo/directo':c.leftDirect||c.rightDirect?'directo/indirecto':'indirecto/indirecto';
+ return `${c.muscle}: ${smartWeekdayName(c.a)} / ${smartWeekdayName(c.b)} · ${c.gap} h estimadas entre días (${kind}; objetivo ${c.required} h).`;
+}
+function routineEditorRecoveryDays(){
+ return [...document.querySelectorAll('#routineDays .routine-day-editor')].map((day,i)=>{
+  const rows=[...day.querySelectorAll('.routine-exercise-row')].map(row=>({exercise_id:row.querySelector('.re-exercise')?.value,sets:Number(row.querySelector('.re-sets')?.value)||0,rir:row.querySelector('.re-rir')?.value||null}));
+  return {day:i+1,name:day.querySelector('.routine-day-name')?.value,weekday:Number(day.querySelector('.routine-weekday')?.value)||null,cardio:day.querySelector('.routine-cardio-enabled')?.value==='1',...smartRecoveryExerciseLoads(rows,routineExerciseLibrary)};
+ });
+}
+function routineReadRecoveryExpected(){try{return JSON.parse(document.getElementById('routineRecoveryExpected')?.value||'{}')||{}}catch(_){return {}}}
+function routineSetRecoveryExpected(split,system,priorities,volumeProfile,level){
+ const field=document.getElementById('routineRecoveryExpected');if(field)field.value=JSON.stringify(smartRecoveryExpected(split,system,priorities,volumeProfile,level));
+}
+function routineRenderRecoveryReview(){
+ const box=document.getElementById('routineRecoveryReview');if(!box)return null;
+ const days=routineEditorRecoveryDays(),hours=smartRecoveryHours(document.getElementById('routineRecoveryHours')?.value);
+ if(!days.length){box.hidden=true;box.classList.remove('active');return null}
+ const report=smartInspectRecovery(days,hours,routineReadRecoveryExpected());
+ const conflicts=report.conflicts.map(smartRecoveryConflictText);
+ const warnings=[...conflicts,...report.issues,...report.cautions];
+ const threeAt72=hours===72&&Object.values(routineReadRecoveryExpected()).some(t=>t.frequency>=3);
+ const suggestion=threeAt72?'Frecuencia 3 y 72 h entre estímulos directos no caben en una semana repetitiva de siete días. Elige F2 o 48 h cuando sea apropiado.':report.conflicts.length?'Prueba a separar las sesiones, reducir la frecuencia o elegir 48 h cuando el nivel, el volumen y la recuperación individual lo permitan.':report.issues.length?'Ajusta el sistema o los días, o completa los ejercicios y series que faltan.':'';
+ box.hidden=false;box.classList.add('active');
+ const calendar=[1,2,3,4,5,6,7].map(weekday=>{
+  const matches=days.filter(d=>d.weekday===weekday);
+  return `<div style="margin:3px 0"><b>${smartWeekdayName(weekday)}</b>: ${matches.length?matches.map(d=>escHtml(Object.entries(d.loads).filter(([,v])=>v.direct>0).map(([m])=>m).join(' + ')||d.name||'Cardio')).join(' / '):'Descanso / sin sesión fija'}</div>`;
+ }).join('');
+ box.innerHTML=`<b>Control semanal de entrenamiento</b><div class="muted tiny" style="margin:5px 0">Objetivo: ${hours} h entre estímulos directos; 48 h cuando hay trabajo indirecto relevante. Intervalos estimados por día y series, no garantizan la recuperación individual.</div>${calendar}<button class="btn dark mini-btn" type="button" style="margin-top:8px" onclick="routineOptimizeExistingCalendar()">Optimizar días sin cambiar ejercicios</button><div style="margin-top:8px"><b>${warnings.length?'⚠ Revisión necesaria':'✓ Sin conflictos con los criterios seleccionados'}</b></div>${warnings.map(w=>`<div class="tiny" style="margin:4px 0;color:#e9bb78">${escHtml(w)}</div>`).join('')}${suggestion?`<div class="muted tiny">${escHtml(suggestion)}</div>`:''}<div class="muted tiny" style="margin-top:8px">${Object.entries(report.weekly).filter(([,v])=>v.sets>0).map(([m,v])=>`${escHtml(m)}: ${v.sets} series directas · F${v.frequency}${v.indirect?` · ~${Number(v.indirect.toFixed(1))} indirectas equivalentes`:''}`).join(' · ')}</div>`;
+ return report;
+}
+function routineApplyRecoveryCalendar(split,hours){
+ const days=routineEditorRecoveryDays().map((d,i)=>({...d,fixedWeekday:split[i]?.fixedWeekday,weekday:split[i]?.weekday}));
+ const calendar=smartAssignWeekdays(days,hours);
+ [...document.querySelectorAll('#routineDays .routine-day-editor')].forEach((el,i)=>{const select=el.querySelector('.routine-weekday');if(select)select.value=String(calendar[i]?.weekday||'')});
+ return routineRenderRecoveryReview();
+}
+function routineOptimizeExistingCalendar(){
+ const days=routineEditorRecoveryDays();
+ if(days.length>7){toast('Hay más de siete sesiones. Ajusta manualmente el calendario.');return}
+ if(!confirm('¿Recalcular los días de la semana? Se conservarán ejercicios, series, técnicas y horas de recordatorio; solo cambiarán los días fijos.'))return;
+ routineApplyRecoveryCalendar(days,smartRecoveryHours(document.getElementById('routineRecoveryHours')?.value));
+ toast('Calendario recalculado · revisa los avisos');
+}
+function routineConfirmRecovery(report,confirmCautions=false){
+ if(!report)return true;
+ const issues=[...report.conflicts.map(smartRecoveryConflictText),...report.issues,...(confirmCautions?report.cautions:[])];
+ if(!issues.length)return true;
+ return confirm(`La rutina tiene avisos de planificación:\n\n${issues.slice(0,10).join('\n')}${issues.length>10?`\n… y ${issues.length-10} avisos más.`:''}\n\nPuedes volver y corregirla o continuar bajo tu criterio profesional. ¿Continuar?`);
+}
+
+const routineRecoveryDaysElement=document.getElementById('routineDays');
+if(routineRecoveryDaysElement){
+ routineRecoveryDaysElement.addEventListener('change',()=>routineRenderRecoveryReview());
+ new MutationObserver(()=>routineRenderRecoveryReview()).observe(routineRecoveryDaysElement,{childList:true,subtree:true});
+}
+
 function smartPlanRender(){
  const box=document.getElementById('smartPlanContent');
  const badge=document.getElementById('smartPlanBadge');
@@ -13573,6 +13860,9 @@ function smartPlanRender(){
  }
  if(btn)btn.disabled=false;
  const p=smartTrainingPlan;
+ const previewExpected=smartRecoveryExpected(p.days,p.system,p.priorities,p.volumeProfile,p.level);
+ const previewIssues=Object.entries(previewExpected).filter(([m,t])=>p.days.filter(d=>d.muscles.includes(m)).length!==t.frequency).map(([m,t])=>`${m}: ${p.days.filter(d=>d.muscles.includes(m)).length}/${t.frequency} días`);
+ const previewConflicts=smartRecoveryConflicts(p.days.map(d=>({...d,loads:smartRecoveryMuscleLoad(d.muscles)})),p.recoveryHours).map(smartRecoveryConflictText);
  if(badge){badge.textContent='✨ Lista para revisar';badge.className='smart-plan-badge'}
  box.innerHTML=`
   <div class="card" style="margin:12px 0;padding:14px;border:1px solid rgba(244,38,59,.28)">
@@ -13582,6 +13872,7 @@ function smartPlanRender(){
     <div class="field"><label>Sistema de entrenamiento</label><select id="smartEditSystem"><option value="recommended" ${p.system==='recommended'?'selected':''}>Recomendado según días</option><option value="fullbody" ${p.system==='fullbody'?'selected':''}>Full Body</option><option value="upper_lower" ${p.system==='upper_lower'?'selected':''}>Torso / Pierna</option><option value="ppl" ${p.system==='ppl'?'selected':''}>Push / Pull / Legs</option><option value="antagonist" ${p.system==='antagonist'?'selected':''}>Grupos antagonistas</option><option value="bodypart" ${p.system==='bodypart'?'selected':''}>División por músculos</option><option value="specialization" ${p.system==='specialization'?'selected':''}>Especialización muscular</option></select></div>
     <div class="field"><label>Distribución muscular</label><select id="smartEditVolumeProfile"><option value="male" ${p.volumeProfile==='male'?'selected':''}>Equilibrado</option><option value="female_lower" ${p.volumeProfile==='female_lower'?'selected':''}>Prioridad pierna y glúteos</option><option value="female_balanced" ${p.volumeProfile==='female_balanced'?'selected':''}>Equilibrado · mismos ejercicios</option></select></div>
     <div class="field"><label>Frecuencia de todos los grupos</label><select id="smartEditFrequency">${[1,2,3].map(n=>`<option value="${n}" ${Number(p.frequency||2)===n?'selected':''}>${n} día${n===1?'':'s'} por semana</option>`).join('')}</select></div>
+    <div class="field"><label>Descanso muscular objetivo</label><select id="smartEditRecoveryHours"><option value="72" ${smartRecoveryHours(p.recoveryHours)===72?'selected':''}>72 h</option><option value="48" ${smartRecoveryHours(p.recoveryHours)===48?'selected':''}>48 h</option></select></div>
     <div class="field"><label>Selección de ejercicios</label><select id="smartEditExerciseStyle"><option value="standard" ${p.exerciseStyle!=='incline_pulldown'?'selected':''}>General</option><option value="incline_pulldown" ${p.exerciseStyle==='incline_pulldown'?'selected':''}>Inclinados, máquinas y jalones</option></select></div>
     <div class="field"><label>Duración por sesión</label><input id="smartEditMinutes" type="number" min="30" max="120" step="5" value="${p.sessionMinutes}"></div>
     <div class="field"><label>Objetivo</label><select id="smartEditGoal"><option value="muscle" ${p.goalType==='muscle'?'selected':''}>Hipertrofia</option><option value="fatloss" ${p.goalType==='fatloss'?'selected':''}>Pérdida de grasa</option><option value="strength" ${p.goalType==='strength'?'selected':''}>Fuerza</option><option value="general" ${p.goalType==='general'?'selected':''}>Acondicionamiento</option></select></div>
@@ -13610,9 +13901,10 @@ function smartPlanRender(){
    <div><div class="label">Esfuerzo</div><b>RIR ${p.prescription.rir}</b><div class="small">${escHtml(p.levelLabel)}</div></div>
   </div>
   <div class="routine-volume-summary active"><b>📊 Series de trabajo semanales</b><div class="muted tiny" style="margin:3px 0 6px">${escHtml(smartVolumeProfileLabel(p.volumeProfile))}</div>${[...new Set(p.days.flatMap(d=>d.muscles))].map(m=>`${escHtml(m)}: <b>${smartWeeklySeries(m,p.priorities,p.volumeProfile,p.level,p.days.filter(d=>d.muscles.includes(m)).length)} series</b> · ${p.days.filter(d=>d.muscles.includes(m)).length} días`).join(' · ')}</div>
+  ${previewIssues.length||previewConflicts.length?`<div class="smart-plan-warning">Revisa la frecuencia y recuperación: ${escHtml([...previewIssues,...previewConflicts].join(' · '))}. Los ejercicios reales se comprobarán en el editor.</div>`:''}
   <div class="smart-plan-days">
    ${p.days.map(d=>`<div class="smart-plan-day">
-    <div class="smart-plan-day-head"><b>Día ${d.day} · ${escHtml(d.name)}</b><span class="pill">${smartPlannedExerciseCount(d,p.days,p.priorities,p.volumeProfile,p.level)} ejercicios base</span></div>
+    <div class="smart-plan-day-head"><b>${smartWeekdayName(d.weekday)} · ${escHtml(d.name)}</b><span class="pill">${smartPlannedExerciseCount(d,p.days,p.priorities,p.volumeProfile,p.level)} ejercicios base</span></div>
     <div class="smart-plan-day-muscles">${escHtml(d.muscles.join(' · '))}</div>
     <div class="smart-plan-day-meta"><span>${smartDayTotalSets(d,p.days,p.priorities,p.volumeProfile,p.level)} series totales</span><span>${p.prescription.repsMin}–${p.prescription.repsMax} reps</span><span>RIR ${p.prescription.rir}</span><span>Descanso ${p.restSeconds||90} s</span></div>
    </div>`).join('')}
@@ -13633,6 +13925,7 @@ function smartPlanApplyAdjustments(){
  const volumeProfile=document.getElementById('smartEditVolumeProfile')?.value||p.volumeProfile||'male';
  const exerciseStyle=document.getElementById('smartEditExerciseStyle')?.value||p.exerciseStyle||'standard';
  const frequency=Number(document.getElementById('smartEditFrequency')?.value)||p.frequency||2;
+ const recoveryHours=smartRecoveryHours(document.getElementById('smartEditRecoveryHours')?.value||p.recoveryHours);
  const minutes=smartSessionMinutes(document.getElementById('smartEditMinutes')?.value);
  const goalType=document.getElementById('smartEditGoal')?.value||p.goalType;
  const level=document.getElementById('smartEditLevel')?.value||p.level;
@@ -13651,6 +13944,7 @@ function smartPlanApplyAdjustments(){
   {muscle:document.getElementById('smartPriorityOne')?.value||'',frequency:Number(document.getElementById('smartPriorityOneFrequency')?.value)||2,bonus:Number(document.getElementById('smartPriorityOneBonus')?.value)||1},
   {muscle:document.getElementById('smartPriorityTwo')?.value||'',frequency:Number(document.getElementById('smartPriorityTwoFrequency')?.value)||2,bonus:Number(document.getElementById('smartPriorityTwoBonus')?.value)||1}
  ].filter(x=>x.muscle).filter((x,i,a)=>a.findIndex(y=>y.muscle===x.muscle)===i);
+ if(system==='specialization'&&!priorities.length){toast('Selecciona al menos un músculo prioritario para Especialización.');return}
  const goalText={muscle:'Hipertrofia',fatloss:'Pérdida de grasa',strength:'Fuerza',general:'Acondicionamiento general'}[goalType]||'Acondicionamiento general';
  Object.assign(p,{
   availableDays:days,
@@ -13665,8 +13959,9 @@ function smartPlanApplyAdjustments(){
   volumeProfile,
   exerciseStyle,
   frequency,
+  recoveryHours,
   priorities,
-  days:smartSplit(days,system,priorities,volumeProfile,frequency),
+  days:smartSplit(days,system,priorities,volumeProfile,frequency,'',recoveryHours),
   routineName:smartPlanTitle(goalType,days),
   equipment,
   equipmentNote:smartEquipmentNote(equipment),
@@ -13849,8 +14144,11 @@ async function smartPlanToRoutineBuilder(){
  document.getElementById('routineDays').innerHTML='';
  for(const d of p.days){
   const exercises=smartBuildDayExercises(d,p.days,p.level,p.prescription,p.restSeconds||90,p.priorities,p.volumeProfile,p.exerciseStyle||'standard');
-  addRoutineDay({name:d.name,weekday:null,reminder_time:null,exercises});
+  addRoutineDay({name:d.name,weekday:d.weekday,reminder_time:null,exercises});
  }
+ document.getElementById('routineRecoveryHours').value=String(smartRecoveryHours(p.recoveryHours));
+ routineSetRecoveryExpected(p.days,p.system,p.priorities,p.volumeProfile,p.level);
+ routineApplyRecoveryCalendar(p.days,p.recoveryHours);
  smartRenderVolumeSummary(p.days,p.priorities,p.volumeProfile,p.level,p.exerciseStyle||'standard');
  routineActiveRecoveryKey=routineRecoveryKey();
  modal.classList.add('open');
@@ -18106,7 +18404,7 @@ async function openPlanningDraft(kind,id){
   document.getElementById(planningDraftConfig[kind].client).value=row.client_id;
   document.getElementById(planningDraftConfig[kind].client).disabled=Boolean(snapshot.sourceId);
   planningDraftState[kind]={id:row.id,version:row.version};
-  if(kind==='training')routinePlanningSaveUI();
+  if(kind==='training'){routinePlanningSaveUI();routineRenderRecoveryReview();}
   document.getElementById(planningDraftConfig[kind].message).textContent='📝 Borrador privado recuperado. Guardar conserva tus cambios; Activar los muestra al cliente.';
   if(kind==='nutrition'){
    // Draft identity stays separate from the live plan: the full editor must also
