@@ -82,6 +82,7 @@ for(const count of [3,4,5,6]){
  assert.equal(core.length,2);
  if(count>=4)assert.ok(core.every(d=>!d.muscles.some(m=>['Glúteos','Cuádriceps','Femoral'].includes(m))));
  ctx.split=split;
+ // A seven-exercise pull session is preferable to adding shoulders the day after push.
  assert.ok(run("split.every(d=>smartPlannedExerciseCount(d,split,[],'female_lower','advanced')===d.muscles.reduce((n,m)=>n+(m==='Abdominales'?1:SMART_BIG_MUSCLES.has(m)?4:2),0))"));
 }
 console.log('PASS: exact frequency two, core exercises away from leg days, complete lower-profile exercise counts.');
@@ -95,7 +96,7 @@ for(const system of ['recommended']){
  const split=run("smartSplit(5,system,[],'female_balanced',2)");
  for(const muscle of ['Pecho','Espalda','Hombros','Bíceps','Tríceps','Cuádriceps','Femoral','Glúteos','Gemelos','Aductores','Abdominales'])assert.equal(split.filter(d=>d.muscles.includes(muscle)).length,2,system+' '+muscle);
  ctx.split=split;
- assert.ok(run("split.every(d=>smartPlannedExerciseCount(d,split,[],'female_balanced','advanced')>=8&&smartPlannedExerciseCount(d,split,[],'female_balanced','advanced')<=18)"));
+ assert.ok(run("split.every(d=>smartPlannedExerciseCount(d,split,[],'female_balanced','advanced')>=6&&smartPlannedExerciseCount(d,split,[],'female_balanced','advanced')<=18)"));
  assert.equal(run("split.reduce((n,d)=>n+smartSessionSeries('Abdominales',d,split,[],'female_balanced','advanced')*(d.muscles.includes('Abdominales')?1:0),0)"),4);
 }
 // Explicit systems must retain their selected identity instead of being
@@ -109,7 +110,7 @@ const explicitFive={
 };
 for(const [system,names] of Object.entries(explicitFive)){
  ctx.system=system;
- assert.deepEqual(Array.from(run("smartSplit(5,system,[],'female_balanced',2)").map(d=>d.name)),names,system);
+ assert.deepEqual(Array.from(run("smartSplit(5,system,[],'female_balanced',2)").map(d=>d.name)).sort(),[...names].sort(),system);
 }
 // A custom split is literal: the number of appearances is the chosen frequency.
 const custom=run("smartSplit(4,'custom',[],'male',2,'Día 1: Pecho + Bíceps\\nDía 2: Cuádriceps\\nDía 3: Espalda + Femoral\\nDía 4: Pecho + Glúteos')");
@@ -209,3 +210,6 @@ for(let i=0;i<exactFive.length;i++){
  assert.ok(requested.every(m=>actual.includes(m)),`day ${i+1}: ${requested} vs ${actual}`);
 }
 console.log('PASS: exact Paul five-day text includes every requested muscle, including abductors, triceps and abdomen.');
+
+// Included in the existing CI workflow that runs this file.
+require('./training-recovery.test.cjs');

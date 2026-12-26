@@ -112,9 +112,26 @@ const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/st
   muscles.forEach(m=>frequency[m]=(frequency[m]||0)+1);
  }
  Object.entries(frequency).forEach(([muscle,count])=>assert.equal(count,2,muscle));assert.equal(totals.Abdominales,4);assert.equal(totals.Pecho,16);assert.equal(totals.Espalda,16);assert.equal(totals.Bíceps,8);assert.equal(totals.Tríceps,8);
+ // New proposals use real calendar weekdays, without silently setting alarms.
+ const weekdayFields=[...window.document.querySelectorAll('#routineDays .routine-weekday')];
+ assert.ok(weekdayFields.every(f=>Number(f.value)>=1&&Number(f.value)<=7));assert.equal(new Set(weekdayFields.map(f=>f.value)).size,weekdayFields.length);
+ assert.ok([...window.document.querySelectorAll('#routineDays .routine-reminder-time')].every(f=>f.value===''));
+ assert.equal(run('routineRenderRecoveryReview().conflicts.length'),0);
+ el('routineRecoveryHours').value='48';
+ // Deliberately move both leg sessions to the same weekday: the actual exercise
+ // review detects the conflict, but saving a private draft remains possible.
+ weekdayFields[3].value=weekdayFields[0].value;
+ assert.ok(run('routineRenderRecoveryReview().conflicts.length')>0);
+ const selectedWeekdays=weekdayFields.map(f=>f.value);
  await run('saveRoutine()');const generatedId=window.rows.filter(r=>r.kind==='training').at(-1).id;
  await run(`closeRoutineBuilder();openPlanningDraft('training','${generatedId}')`);
  assert.equal(el('routineAutoFrequency').value,'2');assert.equal(el('routineAutoExerciseStyle').value,'incline_pulldown');assert.equal(el('routineAutoVolumeProfile').value,'female_balanced');
+ assert.equal(el('routineRecoveryHours').value,'48');assert.deepEqual([...window.document.querySelectorAll('#routineDays .routine-weekday')].map(f=>f.value),selectedWeekdays);
+ assert.ok(run('routineRenderRecoveryReview().conflicts.length')>0);
+ const requestCount=window.requests.length;let warning='';window.confirm=msg=>{warning=msg;return false};
+ await run('saveRoutine(true)');assert.match(warning,/avisos de planificación/);assert.equal(window.requests.length,requestCount);
+ window.confirm=()=>true;
+
  for(const row of window.document.querySelectorAll('#routineDays .routine-exercise-row')){const exercise=library.find(e=>e.id===row.querySelector('.re-exercise').value);assert.equal(row.querySelector('.re-thumb img').getAttribute('src'),exercise.image_url);}
  assert.equal((html.match(/id="routineAutoFrequency"/g)||[]).length,1);assert.equal((html.match(/id="smartEditFrequency"/g)||[]).length,1);
  const before=window.requests.length;await run("currentProfile.role='client';savePlanningDraft('training')");await run("loadPlanningDrafts('nutrition')");assert.equal(window.requests.length,before);
