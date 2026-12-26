@@ -8,35 +8,31 @@ const code=block('function escHtml(v)', 'function formatRoutineSetMeta');
 const ctx=vm.createContext({});
 vm.runInContext(code+block('const VIC_EXERCISE_EXPANSION=', 'async function expandExerciseLibrary'),ctx);
 const expansion=vm.runInContext('VIC_EXERCISE_EXPANSION.map(([muscle_group,name,equipment])=>({muscle_group,name,equipment}))',ctx);
-const checks={'Press inclinado con barra':'incline-press','Press cerrado':'close-grip-press','Cruce de poleas alto':'crossover','Remo Pendlay':'bent-row','Dominadas neutras':'pullup','Jalón con brazos rectos':'straight-pull','Curl femoral sentado':'leg-curl-seated','Curl femoral tumbado':'leg-curl','Curl bayesiano':'bayesian-curl','Curl martillo':'hammer-curl','Elevación frontal con disco':'front-raise','Elevación lateral en polea':'lateral-raise','Extensión de tríceps en polea':'pushdown','Extensión por encima de la cabeza con cuerda':'overhead-triceps','Hip thrust unilateral':'hip-thrust','Abducción de cadera en polea':'abduction-cable','Aducción de cadera en máquina':'adduction','Sentadilla búlgara':'split-squat','Elevación de gemelos en prensa':'calf-press','Plancha frontal':'plank','Plancha lateral':'side-plank','Elevación de piernas colgado':'hanging-leg','Bicicleta estática':'bike'};
-for(const [name,type] of Object.entries(checks))assert.equal(ctx.exerciseIconType({name}),type,name);
-for(const ex of expansion){assert.notEqual(ctx.exerciseIconType(ex),'strength',ex.name);assert.match(ctx.exerciseVisual(ex),/<svg.*data-exercise-icon="[a-z-]+"/,ex.name)}
-assert.equal(ctx.exerciseIconType({name:'Ejercicio personal',muscle_group:'Glúteos'}),'bridge');
-assert.equal(ctx.exerciseIconType({name:'Ejercicio personalizado'}),'strength');
+const library=process.env.VIC_EXERCISE_FIXTURE?JSON.parse(fs.readFileSync(process.env.VIC_EXERCISE_FIXTURE,'utf8')).map(ex=>({...ex,image_url:'https://example.test/exercise-photos/'+ex.asset})):Array.from(expansion,ex=>({...ex,image_url:'https://example.test/photo.jpg'}));
+const checks=Object.fromEntries(library.slice(0,20).map(ex=>[ex.name,ex.image_url]));
 assert.doesNotMatch(ctx.exerciseThumbHtml({name:'<script>alert(1)</script>',image_url:'"><script>'}),/<script>/);
-const library=process.env.VIC_EXERCISE_FIXTURE?JSON.parse(fs.readFileSync(process.env.VIC_EXERCISE_FIXTURE,'utf8')):expansion;
-const types=new Set(library.map(ex=>ctx.exerciseIconType(ex)));
-for(const ex of library){assert.notEqual(ctx.exerciseIconType(ex),'strength',ex.name);assert.match(ctx.exerciseVisual(ex),/<svg/,ex.name)}
+for(const ex of library){assert.match(ctx.exerciseThumbHtml(ex),/<img class="exercise-thumb-photo"/,ex.name);assert.doesNotMatch(ctx.exerciseThumbHtml(ex),/<svg|data-exercise-icon/);}
+assert.match(ctx.exerciseThumbHtml({name:'Ejercicio personal'}),/Sin foto/);
 (async()=>{
  const {Window}=await import('happy-dom');
  const dom=new Window({settings:{disableJavaScriptEvaluation:false}});
  try{
   dom.document.head.innerHTML='<style>'+html.match(/<style>([\s\S]*?)<\/style>/)[1]+'</style>';
   dom.document.body.innerHTML=library.map(ex=>ctx.exerciseThumbHtml(ex)).join('');
-  assert.equal(dom.document.querySelectorAll('.exercise-thumb svg').length,library.length);
-  for(const svg of dom.document.querySelectorAll('.exercise-pictogram')){assert.equal(svg.namespaceURI,'http://www.w3.org/2000/svg');assert(svg.querySelector('path,circle,rect'))}
+  assert.equal(dom.document.querySelectorAll('.exercise-thumb img').length,library.length);
+  assert.equal(dom.document.querySelectorAll('.exercise-thumb svg').length,0);
   dom.document.body.innerHTML=ctx.exerciseThumbHtml({name:'Curl bayesiano',image_url:'https://vicbangfit.test/photo.png'});
-  const img=dom.document.querySelector('img'),fallback=dom.document.querySelector('.exercise-icon');
-  assert(img&&fallback.querySelector('svg'));assert(!img.classList.contains('is-ready'));
+  const img=dom.document.querySelector('img'),fallback=dom.document.querySelector('.exercise-photo-status');
+  assert(img&&fallback.textContent==='Cargando…');assert(!img.classList.contains('is-ready'));
   // Verify the exact handlers without fetching a production image.
   dom.eval('(function(){'+img.getAttribute('onload')+'})').call(img);
   assert(img.classList.contains('is-ready'));
   dom.eval('(function(){'+img.getAttribute('onerror')+'})').call(img);
-  assert(!img.classList.contains('is-ready')&&img.hidden);assert(!fallback.hidden);
+  assert(!img.classList.contains('is-ready')&&img.hidden);assert(!fallback.hidden);assert.equal(fallback.textContent,'Sin foto');
   assert.match(html,/\.exercise-thumb-photo\{[^}]*opacity:0/);
   assert.match(html,/\.exercise-thumb-photo\.is-ready:not\(\[hidden\]\)\{opacity:1\}/);
  }finally{await dom.happyDOM.close()}
- console.log('PASS DOM: '+library.length+' exercises, '+types.size+' movement icon types, all SVGs, group/unknown fallbacks and photo state handlers.');
+ console.log('PASS DOM: '+library.length+' exercise photo thumbnails, no logos, neutral fallback and photo state handlers.');
  if(process.argv.includes('--unit'))return;
  const browser=await chromium.launch({headless:true});
  try {
@@ -58,8 +54,8 @@ for(const ex of library){assert.notEqual(ctx.exerciseIconType(ex),'strength',ex.
   await page.waitForFunction(()=>document.querySelector('#photo img').classList.contains('is-ready'));
   await page.waitForFunction(()=>document.querySelector('#broken img').hidden);
   assert.equal(await page.locator('#photo img').evaluate(el=>getComputedStyle(el).opacity),'1');
-  assert.equal(await page.locator('#broken .exercise-pictogram').isVisible(),true);
-  assert.equal(await page.locator('#slow .exercise-pictogram').isVisible(),true);
+  assert.equal(await page.locator('#broken .exercise-photo-status').isVisible(),true);
+  assert.equal(await page.locator('#slow .exercise-photo-status').isVisible(),true);
   assert.equal(await page.locator('#slow img').evaluate(el=>getComputedStyle(el).opacity),'0');
   if(pending)pending();
   for(const width of [390,768,1280]){
@@ -72,6 +68,6 @@ for(const ex of library){assert.notEqual(ctx.exerciseIconType(ex),'strength',ex.
   await page.setViewportSize({width:390,height:844});
   if(process.env.VIC_ICON_SCREENSHOT)await page.screenshot({path:process.env.VIC_ICON_SCREENSHOT,fullPage:true});
   assert.deepEqual(errors,[]);
-  console.log('PASS: '+library.length+' exercises, '+types.size+' movement icon types, group/unknown fallbacks, valid/missing/slow image, responsive thumbs.');
+  console.log('PASS: '+library.length+' exercise photos, neutral fallback, valid/missing/slow image, responsive thumbs.');
  }finally{await browser.close()}
 })().catch(err=>{console.error(err);process.exit(1)});
