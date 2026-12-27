@@ -173,6 +173,22 @@ jobs:
               }
             });
 
+            // Restrict microphone privileges to the local VICBANGFIT window.
+            const localOrigin = new URL(localUrl).origin;
+            const ownOrigin = (value) => {
+              try { return new URL(value).origin === localOrigin; } catch (_) { return false; }
+            };
+            win.webContents.session.setPermissionRequestHandler((contents, permission, callback, details) => {
+              if (permission !== "media") return callback(ownOrigin(details?.requestingUrl || contents?.getURL()));
+              callback(contents === win.webContents && ownOrigin(details?.requestingUrl || contents?.getURL()) &&
+                Array.isArray(details.mediaTypes) && details.mediaTypes.length > 0 &&
+                details.mediaTypes.every(type => type === "audio"));
+            });
+            win.webContents.session.setPermissionCheckHandler((contents, permission, requestingOrigin, details) => {
+              if (permission !== "media") return ownOrigin(requestingOrigin);
+              return contents === win.webContents && ownOrigin(requestingOrigin) && details?.mediaType === "audio";
+            });
+
             win.webContents.setWindowOpenHandler(({ url }) => {
               if (url.startsWith("http://127.0.0.1:")) {
                 return { action: "allow" };
