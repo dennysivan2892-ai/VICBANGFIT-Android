@@ -12,7 +12,7 @@ permissions:
   contents: read
 jobs:
   verify-chat:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -22,3 +22,6 @@ jobs:
       - run: node tests/chat-core.test.cjs
       - run: npx playwright install --with-deps chromium
       - run: node tests/chat-messaging.test.cjs
+      - run: node tests/login-no-reload.test.cjs
+      - run: node tests/nutrition-food-catalog.test.cjs
+      - run: node tests/routine-isometry.test.cjs
