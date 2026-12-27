@@ -1549,6 +1549,7 @@ body:has(#nutritionBuilderModal[style*="grid"]) .trainer-message-fab{display:non
   padding:7px 9px;font-size:9px;font-weight:900;white-space:nowrap
 }
 .nutrition-swap-modal-card{width:min(620px,100%)}
+.food-catalog-identity{display:flex;align-items:center;gap:10px;min-width:0}.food-catalog-identity>div{min-width:0;overflow-wrap:anywhere}.food-catalog-identity .nutrition-food-thumb{width:54px;height:54px;border-radius:12px}.food-catalog-entry{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding:10px;border:1px solid #333;border-radius:12px;background:#111}.food-catalog-entry h4{margin:0 0 3px;font-size:13px}.food-catalog-entry .btn{min-height:38px;white-space:nowrap}#nutritionCatalogList{max-height:min(53vh,520px);overflow-y:auto;overscroll-behavior:contain}#nutritionCatalogCount{margin-top:10px}
 .nutrition-swap-original{
   margin-top:12px;padding:12px;border-radius:13px;background:#101010;border:1px solid #2c2c2c
 }
@@ -2210,6 +2211,7 @@ input:not([type="checkbox"]):not([type="radio"]):focus,select:focus,textarea:foc
 .client-day-personal{border:1px solid #292929;border-radius:18px;padding:16px;margin-top:18px}.client-day-personal summary{font-weight:800;cursor:pointer}.client-day-personal .client-own-profile{margin:16px 0 0}
 .client-personal-hero{position:relative;display:flex;align-items:center;gap:14px;margin:0 0 18px;padding:16px 50px 16px 16px;border:1px solid rgba(216,173,74,.32);border-radius:22px;background:linear-gradient(135deg,rgba(216,173,74,.13),rgba(17,17,17,.96) 58%,rgba(239,36,52,.08));overflow:hidden}.client-personal-hero:after{content:"";position:absolute;right:-34px;top:-46px;width:120px;height:120px;border-radius:50%;background:rgba(216,173,74,.08);pointer-events:none}.client-home-avatar{position:relative;z-index:1;flex:0 0 70px;width:70px;height:70px;border-radius:50%;display:grid;place-items:center;overflow:hidden;border:3px solid #d8ad4a;background:#171717;color:#f2d785;font-size:22px;font-weight:950;box-shadow:0 7px 24px #0008}.client-home-avatar img{width:100%;height:100%;object-fit:cover}.client-personal-copy{position:relative;z-index:1;min-width:0;flex:1}.client-personal-copy .eyebrow{color:#d9b45c;font-size:10px;font-weight:950;letter-spacing:.1em;text-transform:uppercase}.client-personal-copy h1{margin:4px 0 3px;font-size:clamp(22px,6vw,31px);line-height:1.08;overflow-wrap:anywhere}.client-personal-goal{color:#aaa;font-size:13px;line-height:1.35;overflow-wrap:anywhere}.client-home-logout{position:absolute;z-index:2;right:10px;top:10px;width:34px;height:34px;padding:0;border-radius:50%;border:1px solid #3c3320;background:#17140d;color:#d9bd73;font-size:15px}.client-plan-intro{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;margin:4px 0 13px}.client-plan-intro h2{margin:0;font-size:25px}.client-plan-intro p{margin:4px 0 0;text-transform:capitalize}.client-priority-label{display:inline-flex;margin-bottom:8px;padding:5px 8px;border-radius:999px;background:#d8ad4a;color:#161107;font-size:9px;font-weight:950;letter-spacing:.06em;text-transform:uppercase}.client-secondary-title{margin:3px 0 11px;color:#c5a75f;font-size:12px;font-weight:950;letter-spacing:.08em;text-transform:uppercase}
 .client-motivation{margin:-5px 0 17px;padding:14px;border:1px solid #2c4638;border-radius:17px;background:linear-gradient(135deg,#0d2017,#10110f);box-shadow:0 10px 24px #0004}.client-motivation-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.client-motivation-message{font-size:14px;font-weight:850;line-height:1.35}.client-streak{flex-shrink:0;padding:5px 9px;border-radius:999px;border:1px solid #6b4c1c;background:#24180b;color:#ffc35c;font-size:11px;font-weight:950}.client-motivation-meta{margin-top:5px;color:#9eb3a7;font-size:11px}.client-motivation-bar{height:6px;margin-top:10px;border-radius:999px;background:#203129;overflow:hidden}.client-motivation-bar i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#24d17d,#d8ad4a);transition:width .25s ease}.client-support-copy{display:flex;align-items:flex-start;gap:7px;margin-top:10px;padding-top:9px;border-top:1px solid #284034;color:#a8bbaf;font-size:10px;line-height:1.4}
+.nutrition-food-thumb.food-photo{background-size:400% 400%;background-repeat:no-repeat;flex-shrink:0;background-color:#202020}
 .nutrition-food-thumb.native-food-icon{display:grid;place-items:center;font-size:29px;flex-shrink:0;color:initial;font-family:'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif}
 #client_home [hidden]{display:none!important}
 @media(max-width:600px){
@@ -4368,7 +4370,7 @@ input:not([type="checkbox"]):not([type="radio"]):focus,select:focus,textarea:foc
           <label><input id="nutritionPostDay1" type="checkbox"> L</label><label><input id="nutritionPostDay2" type="checkbox"> M</label><label><input id="nutritionPostDay3" type="checkbox"> X</label><label><input id="nutritionPostDay4" type="checkbox"> J</label><label><input id="nutritionPostDay5" type="checkbox"> V</label><label><input id="nutritionPostDay6" type="checkbox"> S</label><label><input id="nutritionPostDay7" type="checkbox"> D</label>
         </div>
         <div class="field"><label>Mostrar después de la comida nº (0 = antes de la primera)</label><input id="nutritionPostPosition" type="number" min="0" max="8" step="1" value="4"></div>
-        <div class="field"><label>Alimentos y cantidades (un alimento por línea, en gramos)</label><textarea id="nutritionPostFoods" placeholder="Proteína whey 25 g&#10;Crema de arroz 30 g"></textarea><button class="btn ghost" type="button" onclick="nutritionPostExample()">Usar ejemplo editable de whey y crema de arroz</button></div>
+        <div class="field"><label>Alimentos y cantidades (un alimento por línea, en gramos)</label><textarea id="nutritionPostFoods" placeholder="Proteína whey 25 g&#10;Crema de arroz 30 g"></textarea><button class="btn dark" type="button" onclick="openNutritionCatalog(document.getElementById('nutritionPostFoods'))">＋ Alimento del catálogo</button><button class="btn ghost" type="button" onclick="nutritionPostExample()">Usar ejemplo editable de whey y crema de arroz</button></div>
         <div class="muted tiny">Toma después del entrenamiento; continúa con tu siguiente comida habitual según la pauta de tu entrenador.</div>
         <input id="nutritionPostMealId" type="hidden"><input id="nutritionPostSchedule" type="hidden">
         <div class="row" style="flex-wrap:wrap;margin-top:12px"><button class="btn dark" type="button" onclick="nutritionPostPreview()">Comparar entreno y descanso</button><button class="btn ghost" type="button" onclick="nutritionPostBalanceBase()">Ajustar comidas habituales al objetivo</button></div>
@@ -4439,6 +4441,20 @@ input:not([type="checkbox"]):not([type="radio"]):focus,select:focus,textarea:foc
   </div>
 </div>
 
+
+<div id="nutritionCatalogModal" class="client-modal" onclick="if(event.target===this)closeNutritionCatalog()">
+ <div class="client-modal-card nutrition-swap-modal-card">
+  <div class="row"><div><h2 style="margin:0">Catálogo de alimentos</h2><div class="muted tiny" id="nutritionCatalogMeal"></div></div><button class="btn ghost" type="button" onclick="closeNutritionCatalog()">✕</button></div>
+  <div class="form-grid" style="margin-top:12px">
+   <div class="field"><label for="nutritionCatalogSearch">Buscar alimento</label><input id="nutritionCatalogSearch" type="search" placeholder="Ej. arroz, trucha, avena" oninput="renderNutritionCatalog()"></div>
+   <div class="field"><label for="nutritionCatalogCategory">Categoría</label><select id="nutritionCatalogCategory" onchange="renderNutritionCatalog()"><option value="">Todas</option><option value="carb">Arroz, cereales e hidratos</option><option value="protein">Proteínas</option><option value="fat">Grasas</option><option value="fruit">Frutas</option><option value="veg">Verduras</option></select></div>
+   <div class="field"><label for="nutritionCatalogGrams">Cantidad (g)</label><input id="nutritionCatalogGrams" type="number" min="0.1" max="2000" step="0.1" placeholder="Indica los gramos"></div>
+  </div>
+  <div class="muted tiny" id="nutritionCatalogCount" aria-live="polite"></div>
+  <div id="nutritionCatalogList" class="nutrition-swap-list"></div>
+  <div class="nutrition-swap-note">Referencias aproximadas por 100 g; las calorías se calculan a partir de los macros. Consulta siempre la etiqueta, los alérgenos (incluidas las trazas) y la preparación real. Imágenes ilustrativas.</div>
+ </div>
+</div>
 
 <div id="paymentBillingModal" class="client-modal" onclick="if(event.target===this)closePaymentBilling()">
   <div class="modal-card">
@@ -9795,21 +9811,25 @@ function nutritionSafetyNorm(value){
  return String(value||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim();
 }
 function nutritionFoodSafetyMeta(name){
- const n=nutritionSafetyNorm(name);
- const allergens=[];
- if(/yogur|leche|queso|skyr|suero|caseina|whey/.test(n))allergens.push('dairy');
- if(/cacahuete/.test(n))allergens.push('peanut');
- if(/almendra|nuez|nueces|avellana|pistacho|anacardo/.test(n))allergens.push('nuts');
- if(/avena|pan|pasta|seitan/.test(n))allergens.push('gluten');
+ const n=nutritionSafetyNorm(nutritionSwapFindFood(name)?.name||name),allergens=[];
+ const plantDrink=/bebida de soja|leche de soja/.test(n);
+ if(!plantDrink&&/yogur|leche|queso|skyr|suero|caseina|whey|ricotta/.test(n))allergens.push('dairy');
+ if(/cacahuete|mani\b/.test(n))allergens.push('peanut');
+ if(/almendra|nuez|nueces|avellana|pistacho|anacardo|macadamia/.test(n))allergens.push('nuts');
+ if(!/trigo sarraceno|fideos de arroz|tortilla de maiz/.test(n)&&/avena|pan\b|pasta|seitan|bulgur|trigo|cuscus|cebada|centeno|muesli|wrap|pita/.test(n))allergens.push('gluten');
  if(/huevo|claras/.test(n))allergens.push('egg');
- if(/pescado|atun|salmon|merluza|bacalao/.test(n))allergens.push('fish');
-
+ if(/pescado|atun|salmon|merluza|bacalao|dorada|lubina|lenguado|rape\b|caballa|sardina|trucha|tilapia/.test(n))allergens.push('fish');
+ if(/gamba|langostino|camaron|cangrejo/.test(n))allergens.push('crustacean');
+ if(/pulpo|mejillon|almeja|calamar/.test(n))allergens.push('mollusc');
+ if(/soja|tofu|tempeh|edamame/.test(n))allergens.push('soy');
+ if(/sesamo|tahini/.test(n))allergens.push('sesame');
+ if(/altramuz|altramuces/.test(n))allergens.push('lupin');
+ if(/\bapio\b/.test(n))allergens.push('celery');
  let animal='';
- if(/pollo|pavo|ternera|cerdo|jamon/.test(n))animal='meat';
- else if(/pescado|atun|salmon|merluza|bacalao/.test(n))animal='fish';
- else if(/huevo|claras/.test(n))animal='egg';
- else if(/yogur|leche|queso|skyr|suero|caseina/.test(n))animal='dairy';
-
+ if(/pollo|pavo|ternera|cerdo|jamon|lomo embuchado|conejo/.test(n))animal='meat';
+ else if(allergens.some(x=>['fish','crustacean','mollusc'].includes(x)))animal='fish';
+ else if(allergens.includes('egg'))animal='egg';
+ else if(allergens.includes('dairy'))animal='dairy';
  return {allergens,animal};
 }
 function nutritionProfileTextHas(text,words){
@@ -9825,10 +9845,16 @@ function nutritionFoodBlockedReason(name,profile){
  const allergyRules=[
   ['dairy',['lactosa','lacteos','lacteo','leche','proteina de leche']],
   ['peanut',['cacahuete','mani']],
-  ['nuts',['frutos secos','almendra','nuez','avellana','pistacho','anacardo']],
+  ['nuts',['frutos secos','almendra','nuez','avellana','pistacho','anacardo','macadamia']],
   ['gluten',['gluten','celiaquia','celiaco','celiaca']],
   ['egg',['huevo','clara']],
-  ['fish',['pescado','atun','salmon','marisco']]
+  ['fish',['pescado','atun','salmon','merluza','bacalao','trucha','tilapia']],
+  ['crustacean',['crustaceos','marisco','gamba','langostino','camaron']],
+  ['mollusc',['moluscos','marisco','pulpo','mejillon','almeja']],
+  ['soy',['soja','soya','tofu','edamame']],
+  ['sesame',['sesamo','tahini']],
+  ['lupin',['altramuz','altramuces','lupino']],
+  ['celery',['apio']]
  ];
  for(const [tag,words] of allergyRules){
   if(meta.allergens.includes(tag) && nutritionProfileTextHas(allergyBlob,words)){
@@ -9950,7 +9976,11 @@ function nutritionFoodThumbSrc(food){
  return 'data:image/svg+xml;charset=UTF-8,'+encodeURIComponent(svg);
 }
 function nutritionFoodThumbHtml(food){
- const label=String(food?.food_name??food??'Alimento');
+ const label=String(food?.food_name??food??'Alimento'),known=nutritionSwapFindFood(label);
+ const photo=known&&nutritionFoodPhotoIndex.get(known.name);
+ if(photo){
+  return `<span class="nutrition-food-thumb food-photo" role="img" aria-label="${nutritionEsc(label)} · imagen ilustrativa" title="${nutritionEsc(label)}" style="background-image:url('./food-photos/atlas-${String(photo.sheet).padStart(2,'0')}.webp');background-position:${photo.col*100/3}% ${photo.row*100/3}%"></span>`;
+ }
  return `<span class="nutrition-food-thumb native-food-icon" role="img" aria-label="${nutritionEsc(label)}" title="${nutritionEsc(label)}">${nutritionFoodVisual(label)}</span>`;
 }
 function nutritionSafetyFoodRowHtml(food,profile,role='trainer'){
@@ -10085,19 +10115,125 @@ const nutritionSubstitutionCatalog=[
  ,{name:'Tomate',cat:'veg',p:.9,c:3.9,f:.2,season:['spring','summer']}
  ,{name:'Pepino',cat:'veg',p:.7,c:3.6,f:.1,season:['spring','summer']}
  ,{name:'Gazpacho',cat:'veg',p:.8,c:4,f:2,season:['summer']}
- ,{name:'Alcachofas',cat:'veg',p:3.3,c:11,f:.2,season:['autumn','winter','spring']}
+ ,{name:'Alcachofas',cat:'veg',p:3.3,c:11,f:.2,season:['autumn','winter','spring']},
+
+ // Nuevas referencias por 100 g (USDA SR, etiqueta Tilda y FNRI B002).
+ {"name":"Arroz jazmín en crudo","cat":"carb","p":7.3,"c":78.0,"f":1.0,"min":20,"max":200,"source":"Tilda · Thai Jazmín","fiber":0.5,"meals":["lunch","dinner"],"quality":3},
+ {"name":"Arroz vaporizado en crudo","cat":"carb","p":7.51,"c":80.89,"f":1.03,"min":20,"max":200,"source":"USDA SR · NDB 20446","fiber":1.8,"meals":["lunch","dinner"],"quality":3},
+ {"name":"Arroz redondo en crudo","cat":"carb","p":6.5,"c":79.15,"f":0.52,"min":20,"max":200,"source":"USDA SR · NDB 20052","fiber":2.8,"meals":["lunch","dinner"],"quality":3},
+ {"name":"Arroz salvaje en crudo","cat":"carb","p":14.73,"c":74.9,"f":1.08,"min":20,"max":200,"source":"USDA SR · NDB 20088","fiber":6.2,"meals":["lunch","dinner"],"quality":5},
+ {"name":"Fideos de arroz en crudo","cat":"carb","p":3.44,"c":83.24,"f":0.56,"min":20,"max":200,"source":"USDA SR · NDB 20133","fiber":1.6,"meals":["lunch","dinner"],"quality":3},
+ {"name":"Bulgur en crudo","cat":"carb","p":12.29,"c":75.87,"f":1.33,"min":20,"max":200,"source":"USDA SR · NDB 20012","fiber":18.3,"meals":["lunch","dinner"],"quality":5},
+ {"name":"Trigo sarraceno en crudo","cat":"carb","p":13.25,"c":71.5,"f":3.4,"min":20,"max":200,"source":"USDA SR · NDB 20008","fiber":10.0,"meals":["lunch","dinner"],"quality":5},
+ {"name":"Cebada perlada en crudo","cat":"carb","p":9.91,"c":77.72,"f":1.16,"min":20,"max":200,"source":"USDA SR · NDB 20005","fiber":15.6,"meals":["lunch","dinner"],"quality":5},
+ {"name":"Mijo en crudo","cat":"carb","p":11.02,"c":72.85,"f":4.22,"min":20,"max":200,"source":"USDA SR · NDB 20031","fiber":8.5,"meals":["lunch","dinner"],"quality":5},
+ {"name":"Cuscús en crudo","cat":"carb","p":12.76,"c":77.43,"f":0.64,"min":20,"max":200,"source":"USDA SR · NDB 20028","fiber":5.0,"meals":["lunch","dinner"],"quality":3},
+ {"name":"Polenta en crudo","cat":"carb","p":8.12,"c":76.89,"f":3.59,"min":20,"max":200,"source":"USDA SR · NDB 20020","fiber":7.3,"meals":["breakfast","lunch","dinner"],"quality":3},
+ {"name":"Tortilla de maíz","cat":"carb","p":5.7,"c":44.64,"f":2.85,"min":30,"max":180,"source":"USDA SR · NDB 18363","fiber":6.3,"meals":["breakfast","snack","lunch","dinner"],"quality":3},
+ {"name":"Pan blanco","cat":"carb","p":9.15,"c":49.06,"f":3.19,"min":30,"max":180,"source":"USDA SR · NDB 18069","fiber":2.7,"meals":["breakfast","snack"],"quality":3},
+ {"name":"Plátano macho","cat":"carb","p":1.3,"c":31.89,"f":0.37,"min":80,"max":350,"source":"USDA SR · NDB 09277","fiber":2.3,"meals":["lunch","dinner"],"quality":3,"note":"Referencia de peso crudo sin piel, preparar antes de consumir."},
+ {"name":"Yuca cocida","cat":"carb","p":0.4,"c":27.1,"f":0.1,"min":80,"max":350,"source":"FNRI · B002 (yuca hervida)","fiber":1.3,"meals":["lunch","dinner"],"quality":3,"note":"Peso comestible cocido; usar yuca apta para consumo, pelada y bien cocinada. No consumir cruda."},
+ {"name":"Contramuslo de pollo sin piel","cat":"protein","p":19.26,"c":0.0,"f":4.11,"min":60,"max":350,"source":"USDA SR · NDB 05096","fiber":0.0,"meals":["lunch","dinner"]},
+ {"name":"Ternera picada 5% grasa","cat":"protein","p":21.41,"c":0.0,"f":5.0,"min":60,"max":350,"source":"USDA SR · NDB 23557","fiber":0.0,"meals":["lunch","dinner"]},
+ {"name":"Atún fresco","cat":"protein","p":24.4,"c":0.0,"f":0.49,"min":60,"max":350,"source":"USDA SR · NDB 15127","fiber":0.0,"meals":["lunch","dinner"]},
+ {"name":"Trucha","cat":"protein","p":20.48,"c":0.0,"f":3.46,"min":60,"max":350,"source":"USDA SR · NDB 15115","fiber":0.0,"meals":["lunch","dinner"]},
+ {"name":"Tilapia","cat":"protein","p":20.08,"c":0.0,"f":1.7,"min":60,"max":350,"source":"USDA SR · NDB 15261","fiber":0.0,"meals":["lunch","dinner"]},
+ {"name":"Queso cottage 1%","cat":"protein","p":12.39,"c":2.72,"f":1.02,"min":80,"max":350,"source":"USDA SR · NDB 01016","fiber":0.0,"meals":["breakfast","snack"]},
+ {"name":"Ricotta ligera","cat":"protein","p":11.39,"c":5.14,"f":7.91,"min":60,"max":250,"source":"USDA SR · NDB 01037","fiber":0.0,"meals":["breakfast","snack"]},
+ {"name":"Altramuces cocidos","cat":"protein","p":15.57,"c":9.88,"f":2.92,"min":60,"max":300,"source":"USDA SR · NDB 16077","fiber":2.8,"meals":["lunch","dinner","snack"],"auto":false},
+ {"name":"Proteína aislada de soja","cat":"protein","p":80.69,"c":7.36,"f":3.39,"min":20,"max":60,"source":"USDA SR · NDB 16122","fiber":5.6,"meals":["breakfast","snack"]},
+ {"name":"Leche desnatada","cat":"protein","p":3.37,"c":4.96,"f":0.08,"min":100,"max":350,"source":"USDA SR · NDB 01085","fiber":0.0,"meals":["breakfast","snack"],"auto":false},
+ {"name":"Bebida de soja sin azúcar","cat":"protein","p":2.86,"c":1.74,"f":1.61,"min":100,"max":350,"source":"USDA SR · NDB 16222","fiber":0.5,"meals":["breakfast","snack"],"auto":false},
+ {"name":"Ternera picada 10% grasa","cat":"protein","p":20.0,"c":0.0,"f":10.0,"min":60,"max":350,"source":"USDA SR · NDB 23562","fiber":0.0,"meals":["lunch","dinner"]},
+ {"name":"Anacardos","cat":"fat","p":18.22,"c":30.19,"f":43.85,"min":5,"max":40,"source":"USDA SR · NDB 12087","fiber":3.3,"meals":["breakfast","snack"]},
+ {"name":"Nueces de macadamia","cat":"fat","p":7.91,"c":13.82,"f":75.77,"min":5,"max":40,"source":"USDA SR · NDB 12131","fiber":8.6,"meals":["breakfast","snack"]},
+ {"name":"Semillas de lino","cat":"fat","p":18.29,"c":28.88,"f":42.16,"min":5,"max":25,"source":"USDA SR · NDB 12220","fiber":27.3,"meals":["breakfast","snack"]},
+ {"name":"Pipas de girasol peladas","cat":"fat","p":20.78,"c":20.0,"f":51.46,"min":5,"max":40,"source":"USDA SR · NDB 12036","fiber":8.6,"meals":["breakfast","snack"]},
+ {"name":"Pipas de calabaza peladas","cat":"fat","p":30.23,"c":10.71,"f":49.05,"min":5,"max":40,"source":"USDA SR · NDB 12014","fiber":6.0,"meals":["breakfast","snack"]},
+ {"name":"Aceitunas negras","cat":"fat","p":0.84,"c":6.26,"f":10.68,"min":15,"max":80,"source":"USDA SR · NDB 09193","fiber":3.2,"meals":["lunch","dinner"],"auto":false},
+ {"name":"Aceite de aguacate","cat":"fat","p":0.0,"c":0.0,"f":100.0,"min":5,"max":40,"source":"USDA SR · NDB 04581","fiber":0.0,"meals":["lunch","dinner"]},
+ {"name":"Arándanos","cat":"fruit","p":0.74,"c":14.49,"f":0.33,"min":80,"max":200,"source":"USDA SR · NDB 09050","fiber":2.4},
+ {"name":"Frambuesas","cat":"fruit","p":1.2,"c":11.94,"f":0.65,"min":80,"max":200,"source":"USDA SR · NDB 09302","fiber":6.5},
+ {"name":"Moras","cat":"fruit","p":1.39,"c":9.61,"f":0.49,"min":80,"max":200,"source":"USDA SR · NDB 09042","fiber":5.3},
+ {"name":"Albaricoque","cat":"fruit","p":1.4,"c":11.12,"f":0.39,"min":80,"max":200,"source":"USDA SR · NDB 09021","fiber":2.0},
+ {"name":"Higos frescos","cat":"fruit","p":0.75,"c":19.18,"f":0.3,"min":80,"max":180,"source":"USDA SR · NDB 09089","fiber":2.9},
+ {"name":"Guayaba","cat":"fruit","p":2.55,"c":14.32,"f":0.95,"min":80,"max":180,"source":"USDA SR · NDB 09139","fiber":5.4},
+ {"name":"Maracuyá","cat":"fruit","p":2.2,"c":23.38,"f":0.7,"min":40,"max":100,"source":"USDA SR · NDB 09231","fiber":10.4,"auto":false},
+ {"name":"Dátiles Medjool","cat":"fruit","p":1.81,"c":74.97,"f":0.15,"min":10,"max":60,"source":"USDA SR · NDB 09421","fiber":6.7,"auto":false},
+ {"name":"Chirimoya","cat":"fruit","p":1.57,"c":17.71,"f":0.68,"min":80,"max":180,"source":"USDA SR · NDB 09062","fiber":3.0},
+ {"name":"Remolacha","cat":"veg","p":1.61,"c":9.56,"f":0.17,"min":50,"max":250,"source":"USDA SR · NDB 11080","fiber":2.8},
+ {"name":"Lombarda","cat":"veg","p":1.43,"c":7.37,"f":0.16,"min":50,"max":250,"source":"USDA SR · NDB 11112","fiber":2.1},
+ {"name":"Cebolla","cat":"veg","p":1.1,"c":9.34,"f":0.1,"min":20,"max":150,"source":"USDA SR · NDB 11282","fiber":1.7,"auto":false},
+ {"name":"Apio","cat":"veg","p":0.69,"c":2.97,"f":0.17,"min":30,"max":200,"source":"USDA SR · NDB 11143","fiber":1.6,"auto":false},
+ {"name":"Col kale","cat":"veg","p":4.28,"c":8.75,"f":0.93,"min":50,"max":250,"source":"USDA SR · NDB 11233"},
+ {"name":"Rúcula","cat":"veg","p":2.58,"c":3.65,"f":0.66,"min":30,"max":120,"source":"USDA SR · NDB 11959","fiber":1.6,"auto":false},
+ {"name":"Coles de Bruselas","cat":"veg","p":3.38,"c":8.95,"f":0.3,"min":50,"max":250,"source":"USDA SR · NDB 11098","fiber":3.8},
+ {"name":"Setas shiitake","cat":"veg","p":2.24,"c":6.79,"f":0.49,"min":50,"max":250,"source":"USDA SR · NDB 11238","fiber":2.5,"note":"Peso en crudo; consumir bien cocinadas."},
+ {"name":"Rábanos","cat":"veg","p":0.68,"c":3.4,"f":0.1,"min":30,"max":150,"source":"USDA SR · NDB 11429","fiber":1.6,"auto":false}
 ];
+
+
+const nutritionFoodPhotoIndex=new Map();
+const nutritionFoodPhotoSheets=[["Arroz en crudo","Arroz basmati en crudo","Arroz integral en crudo","Arroz jazmín en crudo","Arroz vaporizado en crudo","Arroz redondo en crudo","Arroz salvaje en crudo","Fideos de arroz en crudo","Bulgur en crudo","Trigo sarraceno en crudo","Cebada perlada en crudo","Mijo en crudo","Cuscús en crudo","Cuscús integral en crudo","Quinoa en crudo","Polenta en crudo"],["Patata","Boniato","Pasta en crudo","Pasta integral en crudo","Avena","Pan integral","Tortitas de arroz","Pan de centeno","Pan de molde integral","Wrap integral","Pita integral","Copos de maíz sin azúcar","Muesli sin azúcar","Crema de arroz","Maíz dulce","Alubias cocidas"],["Tortilla de maíz","Pan blanco","Plátano macho","Yuca cocida","Pechuga de pollo","Pechuga de pavo","Pescado blanco","Merluza","Bacalao fresco","Gambas","Atún al natural","Ternera magra","Claras de huevo","Huevos enteros","Yogur griego 0%","Tofu"],["Tempeh","Seitán","Lentejas cocidas","Garbanzos cocidos","Salmón","Queso fresco batido 0%","Jamón cocido 95%","Pavo loncheado 95%","Jamón serrano magro","Lomo embuchado","Queso fresco ligero","Skyr natural 0%","Yogur alto en proteína 0%","Proteína whey","Lomo de cerdo magro","Solomillo de cerdo"],["Conejo","Dorada","Lubina","Lenguado","Rape","Caballa","Sardinas","Pulpo cocido","Mejillones","Edamame","Contramuslo de pollo sin piel","Ternera picada 5% grasa","Atún fresco","Trucha","Tilapia","Queso cottage 1%"],["Ricotta ligera","Altramuces cocidos","Proteína aislada de soja","Leche desnatada","Bebida de soja sin azúcar","Ternera picada 10% grasa","Aceite de oliva virgen extra","Almendras","Crema de cacahuete","Aguacate","Nueces","Pistachos","Avellanas","Semillas de chía","Tahini","Anacardos"],["Nueces de macadamia","Semillas de lino","Pipas de girasol peladas","Pipas de calabaza peladas","Aceitunas negras","Aceite de aguacate","Plátano","Manzana","Naranja","Frutos rojos","Kiwi","Pera","Piña","Mandarina","Pomelo","Fresas"],["Cerezas","Sandía","Melón","Melocotón","Nectarina","Ciruelas","Uvas","Mango","Papaya","Granada","Caqui","Arándanos","Frambuesas","Moras","Albaricoque","Higos frescos"],["Guayaba","Maracuyá","Dátiles Medjool","Chirimoya","Verduras","Brócoli","Calabacín","Ensalada variada","Judías verdes","Espinacas","Coliflor","Pimientos","Berenjena","Espárragos","Champiñones","Zanahoria"],["Calabaza","Puerro","Acelgas","Tomate","Pepino","Gazpacho","Alcachofas","Remolacha","Lombarda","Cebolla","Apio","Col kale","Rúcula","Coles de Bruselas","Setas shiitake","Rábanos"]];
+nutritionFoodPhotoSheets.forEach((names,sheet)=>names.forEach((name,i)=>nutritionFoodPhotoIndex.set(name,{sheet:sheet+1,row:Math.floor(i/4),col:i%4})));
+
+let nutritionCatalogState=null;
+async function openNutritionCatalog(input){
+ if(currentProfile?.role!=='trainer'||!input?.isConnected)return;
+ const clientId=document.getElementById('nutritionClient')?.value;if(!clientId){toast('Selecciona el cliente primero');return;}
+ const meal=input.closest('.nutrition-meal-editor');
+ const state={input,clientId,meal,profile:null};nutritionCatalogState=state;
+ document.getElementById('nutritionCatalogMeal').textContent=meal?.querySelector('.nutrition-meal-name')?.value||'Postentreno';
+ document.getElementById('nutritionCatalogSearch').value='';document.getElementById('nutritionCatalogCategory').value='';document.getElementById('nutritionCatalogGrams').value='';
+ document.getElementById('nutritionCatalogList').textContent='Cargando perfil nutricional…';document.getElementById('nutritionCatalogCount').textContent='';
+ document.getElementById('nutritionCatalogModal').style.display='flex';
+ const profile=await nutritionLoadSafetyProfile(clientId);
+ if(nutritionCatalogState!==state||!input.isConnected)return;
+ state.profile=profile;renderNutritionCatalog();
+}
+function closeNutritionCatalog(){
+ document.getElementById('nutritionCatalogModal').style.display='none';nutritionCatalogState=null;
+}
+function nutritionCatalogBlocked(food,state){
+ const rules=nutritionRulesMerge(nutritionGlobalRules(),state.meal?nutritionRulesRead(state.meal):{});
+ return nutritionFoodBlockedReason(food.name,state.profile)||nutritionRuleReason(food.name,rules);
+}
+function renderNutritionCatalog(){
+ const state=nutritionCatalogState;if(!state?.profile)return;
+ const q=nutritionSafetyNorm(document.getElementById('nutritionCatalogSearch').value),cat=document.getElementById('nutritionCatalogCategory').value;
+ const all=nutritionSubstitutionCatalog.filter(x=>(!cat||x.cat===cat)&&(!q||nutritionSafetyNorm(x.name).includes(q)));
+ const rows=all.filter(x=>!nutritionCatalogBlocked(x,state));
+ document.getElementById('nutritionCatalogCount').textContent=`${rows.length} alimentos compatibles · ${nutritionSubstitutionCatalog.length} en catálogo${rows.length<all.length?' · se han ocultado opciones excluidas':''}`;
+ document.getElementById('nutritionCatalogList').innerHTML=rows.map(food=>{
+  const m=nutritionSwapMacros(food,100),i=nutritionSubstitutionCatalog.indexOf(food);
+  return `<div class="food-catalog-entry"><div class="food-catalog-identity">${nutritionFoodThumbHtml(food.name)}<div><h4>${nutritionEsc(food.name)}</h4><div class="muted tiny">${Math.round(m.k)} kcal · ${food.p} P · ${food.c} C · ${food.f} G / 100 g</div>${food.source?`<div class="muted tiny">${nutritionEsc(food.source)}</div>`:''}${food.note?`<div class="muted tiny">${nutritionEsc(food.note)}</div>`:''}</div></div><button class="btn dark" type="button" onclick="nutritionCatalogAdd(${i})">Añadir</button></div>`;
+ }).join('')||'<div class="nutrition-swap-empty">No se encontraron alimentos compatibles.</div>';
+}
+function nutritionCatalogAdd(index){
+ const state=nutritionCatalogState,food=nutritionSubstitutionCatalog[Number(index)],input=state?.input;
+ if(currentProfile?.role!=='trainer'||!state?.profile||!input?.isConnected||!food||document.getElementById('nutritionClient')?.value!==state.clientId){closeNutritionCatalog();return;}
+ if(nutritionCatalogBlocked(food,state)){toast('Este alimento está excluido');return;}
+ const grams=Number(document.getElementById('nutritionCatalogGrams').value);
+ if(!Number.isFinite(grams)||grams<=0||grams>2000){toast('Indica una cantidad válida en gramos');document.getElementById('nutritionCatalogGrams').focus();return;}
+ const line=nutritionFoodEditorLine({food_name:food.name,amount:grams,unit:'g'});
+ input.value=[input.value.trim(),line].filter(Boolean).join('\n');
+ closeNutritionCatalog();nutritionAdjustmentPreview=null;nutritionQuickInvalidate();
+ if(input.id==='nutritionPostFoods')nutritionPostSync();else nutritionEditorReview(true);
+ scheduleNutritionBuilderSafety();input.dispatchEvent(new Event('input',{bubbles:true}));toast('Alimento añadido ✓');
+}
 
 function nutritionSwapNormalize(value){
  return String(value||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')
-  .replace(/\b(pechuga de|filete de)\b/g,'').replace(/\s+/g,' ').trim();
+  .replace(/\s*\((?:en crudo(?:, cantidad medida)?|al horno o air fryer|hervido o al horno|hervido|hervida al dente|al horno o a la plancha|a la plancha|al horno o al vapor|cocido o a la plancha|al vapor|al vapor o salteado|a la plancha o salteado|bien cocinada|bien cocinado)\)\s*$/,'').replace(/\b(pechuga de|filete de)\b/g,'').replace(/\s*[·-]?\s*(?:peso\s+)?en\s+crudo\s*$/,'').replace(/\s+/g,' ').trim();
 }
 function nutritionSwapFindFood(name){
- const n=nutritionSwapNormalize(name);
- return nutritionSubstitutionCatalog.find(x=>{
-  const xn=nutritionSwapNormalize(x.name);
-  return n===xn || n.includes(xn) || xn.includes(n);
- })||null;
+ const n=nutritionSwapNormalize(name);if(!n)return null;
+ const exact=nutritionSubstitutionCatalog.find(x=>nutritionSwapNormalize(x.name)===n);
+ if(exact)return exact;
+ // Only explicit legacy synonyms: never mistake a distinct variety or cooked weight for a generic raw food.
+ const aliases={'arroz blanco':'arroz','arroz largo':'arroz','arroz blanco largo':'arroz','arroz parboiled':'arroz vaporizado','arroz thai':'arroz jazmin','arroz de grano corto':'arroz redondo','pasta blanca':'pasta','macarrones':'pasta','espaguetis':'pasta','tortitas arroz':'tortitas de arroz','crema arroz':'crema de arroz','pollo':'pollo','pavo':'pavo','yogur griego':'yogur griego 0%','yogurt griego':'yogur griego 0%','yogur proteico':'yogur alto en proteina 0%','skyr':'skyr natural 0%','whey':'proteina whey','proteina de suero':'proteina whey','atun':'atun al natural','atun en lata':'atun al natural','huevo':'huevos enteros','huevos':'huevos enteros','clara de huevo':'claras de huevo','claras':'claras de huevo','fresa':'fresas','arandano':'arandanos','frambuesa':'frambuesas','mora':'moras','ciruela':'ciruelas','cereza':'cerezas','judia verde':'judias verdes','verdura':'verduras','espinaca':'espinacas','pimiento':'pimientos','champinon':'champinones','esparrago':'esparragos','lentejas':'lentejas cocidas','garbanzos':'garbanzos cocidos','alubias':'alubias cocidas','altramuces':'altramuces cocidos','pulpo':'pulpo cocido','pipas de girasol':'pipas de girasol peladas','pipas de calabaza':'pipas de calabaza peladas','aceite de oliva':'aceite de oliva virgen extra','crema cacahuete':'crema de cacahuete','mantequilla de cacahuete':'crema de cacahuete','avena en copos':'avena','platano de cocinar':'platano macho'};
+ const alias=aliases[n];if(alias)return nutritionSubstitutionCatalog.find(x=>nutritionSwapNormalize(x.name)===alias)||null;
+ return null;
 }
 function nutritionSwapMacros(food,grams){
  const q=(Number(grams)||0)/100;
@@ -10106,7 +10242,7 @@ function nutritionSwapMacros(food,grams){
 }
 function nutritionSwapBestAmount(target,candidate){
  let best=null;
- const max=candidate.cat==='veg'?700:candidate.cat==='fruit'?500:candidate.cat==='fat'?120:650;
+ const max=candidate.max??(candidate.cat==='veg'?500:candidate.cat==='fruit'?250:candidate.cat==='fat'?40:candidate.cat==='protein'?350:650);
  for(let g=5;g<=max;g+=5){
   const m=nutritionSwapMacros(candidate,g);
   const parts=[];
@@ -10156,7 +10292,7 @@ function setNutritionSwapMode(mode){
  renderNutritionSwapOptions();
 }
 function nextNutritionSwapSuggestions(){
- const total=nutritionSwapState.options.length;
+ const total=nutritionSwapState.options.filter(o=>o.food.auto!==false).length;
  if(total<=2){toast('No hay más alternativas compatibles');return}
  nutritionSwapState.page=(nutritionSwapState.page+1)%Math.ceil(total/2);
  renderNutritionSwapOptions();
@@ -10167,16 +10303,16 @@ function renderNutritionSwapOptions(){
  document.getElementById('nutritionSwapSmartMode')?.classList.toggle('active',!manual);
  document.getElementById('nutritionSwapManualMode')?.classList.toggle('active',manual);
  const search=document.getElementById('nutritionSwapSearch');if(search)search.style.display=manual?'block':'none';
- const next=document.getElementById('nutritionSwapNext');if(next)next.style.display=!manual&&nutritionSwapState.options.length>2?'inline-flex':'none';
- let options=nutritionSwapState.options;
+ const next=document.getElementById('nutritionSwapNext');if(next)next.style.display=!manual&&nutritionSwapState.options.filter(o=>o.food.auto!==false).length>2?'inline-flex':'none';
+ let options=manual?nutritionSwapState.options:nutritionSwapState.options.filter(o=>o.food.auto!==false);
  if(manual){const q=nutritionSafetyNorm(search?.value||'');if(q)options=options.filter(o=>nutritionSafetyNorm(o.food.name).includes(q))}
- else{const start=nutritionSwapState.page*2;options=options.slice(start,start+2);if(!options.length){nutritionSwapState.page=0;options=nutritionSwapState.options.slice(0,2)}}
+ else{const start=nutritionSwapState.page*2;options=options.slice(start,start+2);if(!options.length){nutritionSwapState.page=0;options=nutritionSwapState.options.filter(o=>o.food.auto!==false).slice(0,2)}}
  if(!options.length){list.innerHTML='<div class="nutrition-swap-empty">No se encontraron alternativas compatibles.</div>';return}
  const trainer=currentProfile?.role==='trainer';
  list.innerHTML=options.map(o=>{
   const index=nutritionSwapState.options.indexOf(o),m=o.macros,t=o.target;
   const kcalDelta=t.k?Math.round((m.k-t.k)/t.k*100):0;
-  return `<div class="nutrition-swap-option"><div><h4>${nutritionEsc(o.food.name)}</h4><div class="amount">${nutritionSwapFmt(o.g)} g</div><div class="macro">≈ ${nutritionSwapFmt(m.k)} kcal · ${nutritionSwapFmt(m.p)} P · ${nutritionSwapFmt(m.c)} C · ${nutritionSwapFmt(m.f)} G</div><div class="delta">Diferencia energética: ${kcalDelta>0?'+':''}${kcalDelta}%</div>${o.recent?'<span class="nutrition-swap-recent">Usado en las últimas 8 semanas</span>':''}</div>${trainer?`<button class="btn dark" type="button" onclick="applyNutritionSubstitution(${index})">Usar esta</button>`:'<span class="pill">Alternativa</span>'}</div>`;
+  return `<div class="nutrition-swap-option"><div><div class="food-catalog-identity">${nutritionFoodThumbHtml(o.food.name)}<h4>${nutritionEsc(o.food.name)}</h4></div><div class="amount">${nutritionSwapFmt(o.g)} g</div><div class="macro">≈ ${nutritionSwapFmt(m.k)} kcal · ${nutritionSwapFmt(m.p)} P · ${nutritionSwapFmt(m.c)} C · ${nutritionSwapFmt(m.f)} G</div><div class="delta">Diferencia energética: ${kcalDelta>0?'+':''}${kcalDelta}%</div>${o.recent?'<span class="nutrition-swap-recent">Usado en las últimas 8 semanas</span>':''}</div>${trainer?`<button class="btn dark" type="button" onclick="applyNutritionSubstitution(${index})">Usar esta</button>`:'<span class="pill">Alternativa</span>'}</div>`;
  }).join('');
 }
 function closeNutritionSubstitution(){
@@ -10237,7 +10373,7 @@ async function applyNutritionSubstitution(index){
   const {error}=await sb.from('nutrition_foods').update({
    food_name:option.food.name,
    amount:nutritionSwapFmt(option.g),
-   unit:'g'
+   unit:'g',prepared_amount:null,prepared_unit:null
   }).eq('id',current.id);
   if(error)throw error;
   toast('Sustitución aplicada ✓');
@@ -10259,15 +10395,19 @@ function nutritionWeightDisplayName(value){
 }
 function nutritionPreparedFactor(value){
  const n=nutritionSafetyNorm(value);
- // Conversión orientativa desde peso crudo a peso ya cocinado/elaborado.
+ // Ready-to-eat foods and foods whose catalogue values refer to cooked weights are not dry weights.
+ if(/cocid[oa]s?|hervid[oa]s?|tortita|tortilla de maiz|crema de arroz|crema arroz|lonchead|al natural|embuchad|jamon|gazpacho/.test(n))return null;
+ if(/fideos de arroz/.test(n))return 2.5;
  if(/arroz/.test(n))return 3.75;
  if(/pasta/.test(n))return 2.4;
  if(/quinoa/.test(n))return 2.7;
- if(/lenteja|garbanzo/.test(n))return 2.5;
- if(/patata|boniato/.test(n))return .85;
- if(/pechuga de pollo|pollo|pechuga de pavo|pavo/.test(n))return .75;
- if(/ternera/.test(n))return .75;
- if(/pescado|salmon|atun fresco/.test(n))return .8;
+ if(/bulgur|cuscus|trigo sarraceno|cebada perlada|mijo/.test(n))return 2.5;
+ if(/polenta/.test(n))return null;
+ if(/lenteja|garbanzo|alubia|altramuz/.test(n))return null;
+ if(/patata|boniato|platano macho/.test(n))return .85;
+ if(/pollo|pavo/.test(n))return .75;
+ if(/ternera|cerdo/.test(n))return .75;
+ if(/pescado|salmon|atun fresco|merluza|bacalao|trucha|tilapia|dorada|lubina/.test(n))return .8;
  if(/brocoli/.test(n))return .9;
  return null;
 }
@@ -10363,13 +10503,13 @@ function nutritionRulesMerge(global={},meal={}){
 }
 function nutritionRuleReason(name,rules={}){
  const r=nutritionRulesClean(rules);if(!r.enabled)return '';
- const n=nutritionSafetyNorm(name),food=nutritionSwapFindFood(name);
+ const food=nutritionSwapFindFood(name),n=nutritionSafetyNorm(food?.name||name);
  const starch=food?.cat==='carb'||/\b(arroz|pasta|pan|avena|quinoa|patata|boniato|lentejas|garbanzos|alubias|edamame|cuscus|maiz)\b/.test(n);
  for(const group of r.exclude_groups){
   if((group==='fruit'&&food?.cat==='fruit')||(group==='rice'&&/\barroz\b/.test(n))||(group==='pasta'&&/\b(pasta|macarrones|espaguetis|tallarines|fideos)\b/.test(n))||(group==='starch'&&starch)||(group==='polyols'&&/sorbitol|manitol|xilitol|maltitol|eritritol|isomalt|lactitol|polialcohol/.test(n)))return `Ajuste del entrenador: excluir ${nutritionRuleGroups[group]}.`;
  }
  if(r.side_mode==='vegetables'&&starch)return 'Ajuste del entrenador: verduras en lugar de almidones.';
- if(r.exclude_foods.some(x=>n.includes(nutritionSafetyNorm(x))))return 'Alimento excluido por el entrenador.';
+ if(r.exclude_foods.some(x=>n.includes(nutritionSafetyNorm(x))||nutritionSwapFindFood(x)?.name===food?.name&&!!food))return 'Alimento excluido por el entrenador.';
  return '';
 }
 function nutritionRulesControls(rules={},meal=false){
@@ -10725,7 +10865,7 @@ function nutritionEditorReview(recalculate=false){
   const foods=editor.querySelector('.nutrition-meal-foods').value.split('\n');
   const mealTotals=nutritionAdjustmentTotals([{foods:foods.map(nutritionParseFoodLine).filter(Boolean)}]);
   const note=editor.querySelector('.nutrition-meal-notes');if(recalculate&&!mealTotals.unknown&&/^Objetivo aprox\.:/.test(note?.value||'')){note.value='Objetivo aprox.: '+Math.round(mealTotals.p)+' g proteína · '+Math.round(mealTotals.c)+' g carbohidratos · '+Math.round(mealTotals.f)+' g grasa · '+Math.round(mealTotals.k)+' kcal';const shown=editor.querySelector('.nutrition-meal-target');if(shown)shown.textContent=note.value;}
-  tools.innerHTML='<div class="muted tiny">'+Math.round(mealTotals.k)+' kcal · '+Math.round(mealTotals.p)+' g P · '+Math.round(mealTotals.c)+' g C · '+Math.round(mealTotals.f)+' g G'+(mealTotals.unknown?' · cálculo parcial':'')+'</div>'+foods.map((line,i)=>{const f=nutritionParseFoodLine(line);return f?'<div class="row" style="margin-top:6px"><span>'+nutritionEsc(f.food_name)+'</span><button class="btn ghost" type="button" onclick="nutritionEditorSuggest('+Number(editor.dataset.seq)+','+i+')">Alternativas</button></div>':'';}).join('');
+  tools.innerHTML='<div class="muted tiny">'+Math.round(mealTotals.k)+' kcal · '+Math.round(mealTotals.p)+' g P · '+Math.round(mealTotals.c)+' g C · '+Math.round(mealTotals.f)+' g G'+(mealTotals.unknown?' · cálculo parcial':'')+'</div>'+foods.map((line,i)=>{const f=nutritionParseFoodLine(line);return f?'<div class="row" style="margin-top:6px"><span class="food-catalog-identity">'+nutritionFoodThumbHtml(f.food_name)+nutritionEsc(f.food_name)+'</span><button class="btn ghost" type="button" onclick="nutritionEditorSuggest('+Number(editor.dataset.seq)+','+i+')">Alternativas</button></div>':'';}).join('');
  }
 }
 let nutritionEditorAlternatives=null;
@@ -10735,7 +10875,7 @@ async function nutritionEditorSuggest(seq,index){
  if(!food||String(food.unit).toLowerCase()!=='g'||!Number(food.amount)){toast('Indica la cantidad en gramos para calcular alternativas.');return;}
  const profile=await nutritionLoadSafetyProfile(document.getElementById('nutritionClient').value);
  if(!editor.isConnected||snapshot!==input.value)return;
- const rules=nutritionRulesMerge(nutritionGlobalRules(),nutritionRulesRead(editor)),options=nutritionSwapOptions(food.food_name,Number(food.amount),profile,new Set(),rules).slice(0,2);
+ const rules=nutritionRulesMerge(nutritionGlobalRules(),nutritionRulesRead(editor)),options=nutritionSwapOptions(food.food_name,Number(food.amount),profile,new Set(),rules).filter(o=>o.food.auto!==false).slice(0,2);
  nutritionEditorAlternatives={editor,input,snapshot,index,options};
  editor.querySelector('.nutrition-editor-food-tools').innerHTML=options.map((o,i)=>'<button class="btn ghost" type="button" onclick="nutritionEditorReplace('+i+')">'+nutritionEsc(o.food.name)+' · '+o.g+' g</button>').join('')||'<div class="muted tiny">Sin alternativas compatibles. Puedes editar el alimento y sus gramos directamente.</div>';
 }
@@ -11031,7 +11171,7 @@ function initNutritionBuilderSafetyListeners(){
  });
 }
 
-function closeNutritionBuilder(){if(nutritionSaving||planningDraftBusy)return;nutritionGenerationRequest++;nutritionGenerating=false;document.getElementById('nutritionBuilderModal').style.display='none';nutritionEditingPlanId=null;nutritionEditingBaseline=null}
+function closeNutritionBuilder(){if(nutritionSaving||planningDraftBusy)return;closeNutritionCatalog();nutritionGenerationRequest++;nutritionGenerating=false;document.getElementById('nutritionBuilderModal').style.display='none';nutritionEditingPlanId=null;nutritionEditingBaseline=null}
 function resetNutritionBuilder(){
  if(planningDraftBusy)return;
  planningResetDraft('nutrition');
@@ -11132,7 +11272,7 @@ function addNutritionMealEditor(data={}){
  <div class="muted tiny" style="margin-top:7px">🔔 Si asignas una hora, el cliente recibirá un recordatorio automático de esta comida. Déjala vacía para no enviar recordatorio.</div>
  <div class="field" style="margin-top:10px"><label>Objetivo / indicaciones de esta comida</label><input class="nutrition-meal-notes" value="${nutritionEsc(data.notes||'')}" placeholder="Ej. Objetivo aprox.: 40 P · 60 C · 15 G"></div>
  ${data.notes?`<div class="nutrition-meal-target">${nutritionEsc(data.notes)}</div>`:''}
- <div class="field" style="margin-top:10px"><label>Alimentos · peso en crudo / peso elaborado</label><textarea class="nutrition-meal-foods" placeholder="Avena 80 g\nPechuga de pollo 180 g crudo / 135 g elaborado\nArroz 80 g crudo / 220 g elaborado">${nutritionEsc(foods)}</textarea><div class="muted tiny" style="margin-top:6px">Formato recomendado: Arroz 80 g crudo / 220 g elaborado. Puedes dejar solo el peso en crudo cuando no necesites equivalencia.</div></div>`;
+ <div class="field" style="margin-top:10px"><label>Alimentos · peso en crudo / peso elaborado</label><textarea class="nutrition-meal-foods" placeholder="Avena 80 g\nPechuga de pollo 180 g crudo / 135 g elaborado\nArroz 80 g crudo / 220 g elaborado">${nutritionEsc(foods)}</textarea><div class="muted tiny" style="margin-top:6px">Formato recomendado: Arroz 80 g crudo / 220 g elaborado. Puedes dejar solo el peso en crudo cuando no necesites equivalencia.</div><button class="btn dark" type="button" onclick="openNutritionCatalog(this.closest('.nutrition-meal-editor').querySelector('.nutrition-meal-foods'))">＋ Alimento del catálogo</button></div>`;
  box.insertAdjacentHTML('beforeend',nutritionRulesControls(data.food_rules,true));
  document.getElementById('nutritionMealEditors').appendChild(box);if(nutritionQuickState)nutritionEditorReview(false); scheduleNutritionBuilderSafety();
 }
@@ -11144,6 +11284,7 @@ function nutritionAutoCatalogFood(name){
  return nutritionSubstitutionCatalog.find(x=>nutritionSafetyNorm(x.name)===nutritionSafetyNorm(name))||null;
 }
 function nutritionAutoLimits(cat,name){
+ const meta=nutritionSwapFindFood(name);if(meta&&Number.isFinite(meta.min)&&Number.isFinite(meta.max))return {min:meta.min,max:meta.max};
  if(cat==='fruit'){
   if(/sandía|melón/i.test(name))return {min:100,max:300};
   return {min:80,max:250};
@@ -11169,11 +11310,11 @@ function nutritionAutoAsTemplate(food){
  return {name:food.name,p:food.p,c:food.c,f:food.f,min:lim.min,max:lim.max};
 }
 function nutritionAutoWasPrevious(food){
- const key=nutritionSafetyNorm(food?.name||food);
- return [...nutritionAutoPreviousFoods].some(prev=>prev===key||prev.includes(key)||key.includes(prev));
+ const key=nutritionSwapNormalize(food?.name||food);
+ return [...nutritionAutoPreviousFoods].some(prev=>nutritionSwapNormalize(nutritionSwapFindFood(prev)?.name||prev)===key);
 }
 function nutritionAutoQualityOrder(cat){
- const rows=nutritionSubstitutionCatalog.filter(x=>x.cat===cat);
+ const rows=nutritionSubstitutionCatalog.filter(x=>x.cat===cat&&x.auto!==false);
  if(nutritionAutoCalorieDirection!=='lower')return rows;
  return [...rows].sort((a,b)=>(Number(b.quality)||0)-(Number(a.quality)||0)||(Number(b.fiber)||0)-(Number(a.fiber)||0));
 }
@@ -11204,7 +11345,7 @@ function nutritionAutoContextScore(food,context={}){
  return score;
 }
 function nutritionAutoPickSafe(cat,profile,preferred=[],avoidNames=new Set(),context={}){
- const preferredFoods=preferred.map(n=>nutritionAutoCatalogFood(n)).filter(Boolean),qualityFoods=nutritionAutoQualityOrder(cat);
+ const preferredFoods=preferred.map(n=>nutritionAutoCatalogFood(n)).filter(x=>x&&x.auto!==false),qualityFoods=nutritionAutoQualityOrder(cat);
  const preferredSet=new Set(preferredFoods.map(x=>nutritionSafetyNorm(x.name)));
  const ordered=[...preferredFoods,...qualityFoods].sort((a,b)=>nutritionAutoContextScore(b,{...context,preferred:preferredSet})-nutritionAutoContextScore(a,{...context,preferred:preferredSet}));
  const seen=new Set();
@@ -11248,7 +11389,7 @@ function nutritionAutoAdaptTemplate(template,profile,used={carb:new Set(),protei
   if(!picked && original && nutritionFoodAllowed(original.name,profile))picked=original;
   if(!picked)return null;
   used.fixed.add(nutritionSafetyNorm(picked.name));
-  return {name:picked.name,g:item.g,p:picked.p,c:picked.c,f:picked.f};
+  const lim=nutritionAutoLimits(picked.cat,picked.name);return {name:picked.name,g:Math.min(item.g,lim.max),p:picked.p,c:picked.c,f:picked.f};
  }
  for(const item of (template.fixed||[])){
   const picked=chooseFixed(item);
@@ -11282,11 +11423,14 @@ function nutritionAutoPreparation(name,mealName=''){
  const n=nutritionSafetyNorm(name),meal=nutritionSafetyNorm(mealName);
  if(/aceite/.test(n))return 'en crudo, cantidad medida';
  if(/patata|boniato/.test(n))return meal.includes('cena')?'al horno o air fryer':'hervido o al horno';
- if(/arroz|quinoa|cuscus/.test(n))return 'hervido';
+ if(/crema de arroz|tortita|tortilla de maiz|yuca cocida/.test(n))return '';
+ if(/platano macho/.test(n))return 'bien cocinado';
+ if(/arroz|quinoa|cuscus|bulgur|mijo|cebada|trigo sarraceno|polenta/.test(n))return 'hervido';
  if(/pasta/.test(n))return 'hervida al dente';
  if(/pollo|pechuga de pavo|ternera|cerdo|solomillo|conejo|seitan|tofu|tempeh/.test(n))return meal.includes('cena')?'al horno o a la plancha':'a la plancha';
  if(/pescado|merluza|bacalao|salmon|dorada|lubina|lenguado|rape|caballa|sardina/.test(n))return meal.includes('cena')?'al horno o al vapor':'a la plancha';
- if(/gambas/.test(n))return 'a la plancha';
+ if(/gambas|trucha|tilapia|atun fresco/.test(n))return 'a la plancha';
+ if(/shiitake/.test(n))return 'bien cocinada';
  if(/pulpo/.test(n))return 'cocido o a la plancha';
  if(/mejillones/.test(n))return 'al vapor';
  if(/brocoli|coliflor|judias verdes|esparragos|zanahoria/.test(n))return 'al vapor o salteado';
@@ -11358,6 +11502,18 @@ function nutritionAutoMealTemplates(count){
    meal('Comida','14:00',fixed('Gazpacho',250),'Patata','Pulpo cocido','Aceite de oliva virgen extra',{carb:['Maíz dulce','Pasta en crudo'],protein:['Gambas','Mejillones'],fat:['Aguacate']}),
    meal('Merienda','18:00',fixed('Sandía',250),'Pita integral','Jamón serrano magro','Queso fresco ligero',{carb:['Pan de centeno','Wrap integral'],protein:['Pavo loncheado 95%','Jamón cocido 95%'],fat:['Almendras']}),
    meal('Cena','21:00',fixed('Pepino',220),'Cuscús integral en crudo','Lubina','Tahini',{carb:['Quinoa en crudo','Boniato'],protein:['Dorada','Lenguado'],fat:['Aguacate']})
+  ],
+  [
+   meal('Desayuno','08:00',fixed('Frambuesas',120),'Avena','Queso cottage 1%','Crema de cacahuete'),
+   meal('Comida','14:00',fixed('Lombarda',180),'Arroz jazmín en crudo','Contramuslo de pollo sin piel','Aceite de oliva virgen extra'),
+   meal('Merienda','18:00',fixed('Guayaba',130),'Tortilla de maíz','Pavo loncheado 95%','Anacardos'),
+   meal('Cena','21:00',fixed('Coles de Bruselas',180),'Trigo sarraceno en crudo','Tilapia','Aceite de aguacate')
+  ],
+  [
+   meal('Desayuno','08:00',fixed('Arándanos',120),'Pan blanco','Claras de huevo','Semillas de lino'),
+   meal('Comida','14:00',fixed('Remolacha',180),'Arroz salvaje en crudo','Ternera picada 5% grasa','Aceite de oliva virgen extra'),
+   meal('Merienda','18:00',fixed('Moras',120),'Pan de centeno','Skyr natural 0%','Nueces de macadamia'),
+   meal('Cena','21:00',fixed('Setas shiitake',180),'Bulgur en crudo','Trucha','Tahini')
   ]
  ];
 
@@ -11382,11 +11538,25 @@ function nutritionAutoMealTemplates(count){
    meal('Comida','14:00',fixed('Gazpacho',250),'Patata','Gambas','Aceite de oliva virgen extra'),
    meal('Merienda','18:00',fixed('Melocotón',180),'Crema de arroz','Proteína whey','Almendras'),
    meal('Cena','21:00',fixed('Calabacín',220),'Quinoa en crudo','Lubina','Tahini')
+  ],
+  [
+   meal('Desayuno','08:00',fixed('Frambuesas',120),'Avena','Queso cottage 1%','Semillas de lino'),
+   meal('Media mañana','11:00',fixed('Albaricoque',140),'Pan blanco','Pavo loncheado 95%','Aguacate'),
+   meal('Comida','14:00',fixed('Lombarda',180),'Arroz jazmín en crudo','Contramuslo de pollo sin piel','Aceite de oliva virgen extra'),
+   meal('Merienda','18:00',fixed('Guayaba',120),'Tortitas de arroz','Proteína aislada de soja','Anacardos'),
+   meal('Cena','21:00',fixed('Coles de Bruselas',180),'Trigo sarraceno en crudo','Tilapia','Aceite de aguacate')
+  ],
+  [
+   meal('Desayuno','08:00',fixed('Arándanos',120),'Pan de centeno','Claras de huevo','Crema de cacahuete'),
+   meal('Media mañana','11:00',fixed('Moras',120),'Tortilla de maíz','Jamón cocido 95%','Aguacate'),
+   meal('Comida','14:00',fixed('Remolacha',180),'Arroz vaporizado en crudo','Ternera picada 5% grasa','Aceite de oliva virgen extra'),
+   meal('Merienda','18:00',fixed('Higos frescos',120),'Muesli sin azúcar','Skyr natural 0%','Pipas de calabaza peladas'),
+   meal('Cena','21:00',fixed('Setas shiitake',180),'Cuscús en crudo','Trucha','Tahini')
   ]
  ];
 
- const seed=(Date.now()+nutritionAutoVarietyCounter++)%sets4.length;
- if(count===5)return sets5[seed%sets5.length];
+ const seed=(Date.now()+nutritionAutoVarietyCounter++)%(count===5?sets5.length:sets4.length);
+ if(count===5)return sets5[seed];
  if(count===3){const s=sets4[seed];return [s[0],s[1],s[3]]}
  return sets4[seed];
 }
@@ -11396,7 +11566,7 @@ function nutritionEqualGeneratedMeal(meal,desired,profile,used){
   const index=meal.foods.findIndex(f=>nutritionSwapFindFood(f.food_name)?.cat==='protein');
   if(index<0)throw originalError;
   const rules=nutritionRulesMerge(nutritionGlobalRules(),meal.food_rules);
-  const options=nutritionSubstitutionCatalog.filter(f=>f.cat==='protein'&&f.p>0&&nutritionFoodAllowed(f.name,profile)&&!nutritionRuleReason(f.name,rules)&&!used.has(nutritionSwapNormalize(f.name))).sort((a,b)=>a.f/a.p-b.f/b.p);
+  const options=nutritionSubstitutionCatalog.filter(f=>f.cat==='protein'&&f.auto!==false&&f.p>0&&nutritionFoodAllowed(f.name,profile)&&!nutritionRuleReason(f.name,rules)&&!used.has(nutritionSwapNormalize(f.name))).sort((a,b)=>a.f/a.p-b.f/b.p);
   for(const option of options){
    const foods=meal.foods.map(f=>({...f}));foods[index]={food_name:option.name,amount:Math.max(1,desired.p/option.p*100),unit:'g',prepared_amount:null,prepared_unit:null};
    try{const balanced=nutritionEqualPortions([{...meal,foods}],desired,{generated:true}).meals[0];used.add(nutritionSwapNormalize(option.name));return balanced;}catch(error){}
@@ -18614,7 +18784,7 @@ document.addEventListener('DOMContentLoaded', function () {
     'goalModal',
     'addClientModal',
     'routineBuilderModal',
-    'nutritionBuilderModal','nutritionSwapModal','supplementBuilderModal',
+    'nutritionBuilderModal','nutritionSwapModal','nutritionCatalogModal','supplementBuilderModal',
     'paymentBillingModal',
     'paymentPaidModal',
     'checkinPhotoModal'

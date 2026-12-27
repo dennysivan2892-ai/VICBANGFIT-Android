@@ -18,3 +18,12 @@ if (!html.includes(tag)) {
   throw new Error('No se encontró la etiqueta local de Supabase en dist/index.html');
 }
 fs.writeFileSync(htmlTarget, html.replace(tag, `<script>${bundle}</script>`));
+
+// Keep the illustrated nutrition catalogue local in every native build.
+const foodPhotosSource=path.resolve('web/food-photos');
+const foodPhotosTarget=path.resolve('dist/food-photos');
+fs.mkdirSync(foodPhotosTarget,{recursive:true});
+for(let i=1;i<=10;i++){
+  const name='atlas-'+String(i).padStart(2,'0')+'.webp';
+  fs.copyFileSync(path.join(foodPhotosSource,name),path.join(foodPhotosTarget,name));
+}
