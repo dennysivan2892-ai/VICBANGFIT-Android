@@ -139,6 +139,17 @@ jobs:
               s = s.replace(needle, deep_link, 1)
               p.write_text(s)
           PY
+      - name: Permisos de notas de voz
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("android/app/src/main/AndroidManifest.xml")
+          s = p.read_text()
+          for permission in ("android.permission.RECORD_AUDIO", "android.permission.MODIFY_AUDIO_SETTINGS"):
+              if permission not in s:
+                  s = s.replace("</manifest>", f'    <uses-permission android:name="{permission}" />\n</manifest>')
+          p.write_text(s)
+          PY
       - name: Restaurar Firebase
         run: |
           cp /tmp/google-services.json android/app/google-services.json

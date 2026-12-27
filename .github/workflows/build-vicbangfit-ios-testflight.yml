@@ -65,6 +65,13 @@ jobs:
           }
           JSON
 
+      - name: Permisos de mensajería
+        shell: bash
+        run: |
+          /usr/libexec/PlistBuddy -c "Add :NSMicrophoneUsageDescription string VICBANGFIT utiliza el micrófono solo cuando grabas una nota de voz para tu entrenador o cliente." ios/App/App/Info.plist
+          /usr/libexec/PlistBuddy -c "Add :NSPhotoLibraryUsageDescription string VICBANGFIT permite elegir fotos para compartir en tu conversación privada." ios/App/App/Info.plist
+          /usr/libexec/PlistBuddy -c "Add :NSCameraUsageDescription string VICBANGFIT permite tomar una foto cuando decides compartirla en tu conversación privada." ios/App/App/Info.plist
+
       - name: Activar HealthKit para pasos
         shell: bash
         run: |

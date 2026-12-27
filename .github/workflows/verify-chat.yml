@@ -1,0 +1,24 @@
+name: Verificar mensajería VICBANGFIT
+on:
+  push:
+    branches:
+      - chat-messaging-v2
+  pull_request:
+    paths:
+      - "web/index.html"
+      - "tests/chat-messaging.test.cjs"
+      - ".github/workflows/verify-chat.yml"
+permissions:
+  contents: read
+jobs:
+  verify-chat:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm ci
+      - run: node tests/chat-core.test.cjs
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/chat-messaging.test.cjs
