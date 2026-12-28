@@ -4336,7 +4336,7 @@ input:not([type="checkbox"]):not([type="radio"]):focus,select:focus,textarea:foc
         <div class="field"><label>Frecuencia de todos los grupos</label><select id="routineAutoFrequency"><option value="1">1 día por semana</option><option value="2" selected>2 días por semana</option><option value="3">3 días por semana</option></select></div>
         <div class="field"><label>Descanso muscular objetivo</label><select id="routineRecoveryHours" onchange="routineRenderRecoveryReview()"><option value="72" selected>72 h (2 días entre estímulos)</option><option value="48">48 h (1 día entre estímulos)</option></select><div class="muted tiny">Si la frecuencia no encaja en siete días, se mostrará un aviso.</div></div>
         <div class="field"><label>Selección de ejercicios</label><select id="routineAutoExerciseStyle"><option value="standard">General</option><option value="incline_pulldown">Inclinados, máquinas y jalones</option></select></div>
-        <div class="field"><label>Aplicar el cambio</label><select id="routineAutoApplyMode"><option value="reorganize" selected>Reorganizar la rutina actual</option><option value="replace">Generar una rutina nueva</option></select><div class="muted tiny">Reorganizar conserva los ejercicios compatibles y sus repeticiones, RIR, descansos y técnicas. Reparte las series según el nuevo objetivo semanal.</div></div>
+        <div class="field"><label>Aplicar el cambio</label><select id="routineAutoApplyMode"><option value="reorganize" selected>Reorganizar la rutina actual</option><option value="replace">Generar una rutina nueva · borrador</option></select><div class="muted tiny">Reorganizar conserva los ejercicios compatibles y sus repeticiones, RIR, descansos y técnicas. Reparte las series según el nuevo objetivo semanal.</div></div>
         <div class="field"><label>Prioridad 1</label><select id="routineAutoPriorityOne"><option value="">Sin prioridad</option><option>Pecho</option><option>Espalda</option><option>Hombros</option><option>Bíceps</option><option>Tríceps</option><option>Cuádriceps</option><option>Femoral</option><option>Glúteos</option><option>Gemelos</option><option>Abdominales</option></select></div>
         <div class="field"><label>Frecuencia</label><select id="routineAutoFrequencyOne"><option value="1">F1</option><option value="2" selected>F2</option><option value="3">F3</option></select></div>
         <div class="field"><label>Series extra prioridad 1</label><select id="routineAutoBonusOne"><option value="1">+1 serie semanal</option><option value="2" selected>+2 series semanales</option></select></div>
@@ -4353,7 +4353,7 @@ input:not([type="checkbox"]):not([type="radio"]):focus,select:focus,textarea:foc
     <div id="routineDays" class="routine-days"></div>
     <div class="row" style="margin-top:12px;align-items:flex-start">
       <button class="btn dark" type="button" onclick="addRoutineDay()">＋ Añadir día</button>
-      <div style="text-align:right"><div id="routineRecoveryStatus" class="muted tiny" aria-live="polite"></div><button class="btn dark" type="button" onclick="saveRoutineRecovery()">Guardar copia en este dispositivo</button><div id="routineMsg" class="auth-error"></div><button id="saveRoutineBtn" class="btn" type="button" onclick="saveRoutine()">Guardar rutina</button><button class="btn dark planning-activate" type="button" onclick="publishPlanningDraft('training')">✓ Activar rutina</button></div>
+      <div style="text-align:right"><div id="routineRecoveryStatus" class="muted tiny" aria-live="polite"></div><button class="btn dark" type="button" onclick="saveRoutineRecovery()">Guardar copia en este dispositivo</button><div id="routineMsg" class="auth-error"></div><button id="saveRoutineBtn" class="btn" type="button" onclick="saveRoutine()">Guardar borrador</button><button id="saveRoutineAsDraftBtn" class="btn dark" hidden type="button" onclick="saveRoutineAsNewDraft()">Guardar como nuevo borrador</button><button class="btn dark planning-activate" type="button" onclick="publishPlanningDraft('training')">✓ Activar rutina</button></div>
     </div>
   </div>
 </div>
@@ -6657,6 +6657,8 @@ async function resetExerciseGuide(){
 let routineExerciseLibrary=[];
 let routineDayCounter=0;
 let editingRoutineId=null;
+// An independent replacement may refer to a previous block, but must never edit its rows.
+let routineReplacementSourceId=null;
 function escHtml(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 
 function exerciseThumbHtml(ex,sizeClass='',photoSex=''){
@@ -7773,7 +7775,7 @@ function setupRoutineModal(mode){
  const volumeSummary=document.getElementById('routineVolumeSummary');if(volumeSummary){volumeSummary.classList.remove('active');volumeSummary.innerHTML=''}
  const clientControl=document.getElementById('routineClient');if(clientControl)clientControl.disabled=false;
  const title=document.getElementById('routineModalTitle');if(title)title.textContent=isEdit?'Editar rutina':'Crear rutina';
- const copy=document.getElementById('routineModalCopy');if(copy)copy.textContent=isEdit?'Modifica fuerza y cardio: días, ejercicios, series, minutos e intensidad.':'Prepara fuerza, cardio o ambos. Revisa la propuesta y pulsa Guardar rutina para asignarla al cliente.';
+ const copy=document.getElementById('routineModalCopy');if(copy)copy.textContent=isEdit?'Modifica fuerza y cardio. Si editas el bloque en uso, Guardar cambios se aplica al cliente. Generar una rutina nueva crea un borrador separado.':'Prepara fuerza, cardio o ambos. Guardar borrador no cambia el plan del cliente; solo Activar rutina lo publica.';
  const save=document.getElementById('saveRoutineBtn');if(save)save.textContent=isEdit?'Guardar cambios':'Guardar rutina';
  const systemBox=document.getElementById('routineSystemBox');if(systemBox)systemBox.style.display='block';
 }
@@ -7838,6 +7840,7 @@ async function openEditRoutine(routineId,skipRecovery=false){
   return openEditRoutine(root.id);
  }
  routineActiveRecoveryKey=null;editingRoutineId=routineId;setupRoutineModal('edit');setAuthMessage('routineMsg','');
+ if(routine.status==='draft')document.getElementById('routineModalCopy').textContent='Borrador privado. El cliente mantiene su rutina en uso hasta que actives este bloque.';
  const saveBtn=document.getElementById('saveRoutineBtn');
  if(saveBtn&&routine.status==='draft'&&routine.previous_routine_id)saveBtn.textContent=`Guardar borrador Bloque ${Number(routine.block_number)||2}`;
  const modal=document.getElementById('routineBuilderModal');
@@ -7864,7 +7867,7 @@ function closeRoutineBuilder(){
  saveRoutineRecovery();
  routineActiveRecoveryKey=null;
  document.getElementById('routineBuilderModal')?.classList.remove('open');
- editingRoutineId=null;setupRoutineModal('create');
+ editingRoutineId=null;planningResetDraft('training');setupRoutineModal('create');
 }
 function routineBuilderPriorities(){
  return [
@@ -7937,6 +7940,36 @@ function routineReorganizeCurrentExercises(split,level='advanced',enforceCustomL
  });
  return {changed:true,omitted,missing,removedCardio:oldDays.slice(split.length).filter(d=>d.cardio).length};
 }
+// Convert a live editor into an independent draft, never a new version of the
+// existing row. Database IDs are discarded so even a recovered snapshot cannot
+// archive or overwrite the original exercises, days or sets.
+function routineClearEditorIds(){
+ for(const day of document.querySelectorAll('#routineDays .routine-day-editor')){
+  day.dataset.dayId='';
+  for(const row of day.querySelectorAll('.routine-exercise-row')){
+   row.dataset.weId='';row.dataset.setIds='[]';row.dataset.originalExerciseId='';
+  }
+ }
+}
+function routineStartReplacement(sourceId){
+ const source=trainerRoutines.find(r=>r.id===sourceId);
+ if(!source||source.status==='draft'||String(source.client_id)!==String(document.getElementById('routineClient').value))return false;
+ routineReplacementSourceId=source.id;editingRoutineId=null;routineClearEditorIds();
+ document.getElementById('routineClient').disabled=true;
+ document.getElementById('routineModalTitle').textContent='Nueva rutina · borrador';
+ document.getElementById('routineModalCopy').textContent='La rutina anterior sigue activa. Guarda este borrador privado y actívalo cuando esté listo.';
+ routinePlanningSaveUI();
+ return true;
+}
+async function saveRoutineAsNewDraft(){
+ if(!routineEditingActivePlan()||routineSaving||planningDraftBusy||vicDataMutationActive())return;
+ const source=trainerRoutines.find(r=>r.id===editingRoutineId);
+ if(!source||!confirm('¿Guardar estos cambios como una rutina nueva? La anterior seguirá activa hasta que actives el borrador.'))return;
+ if(!routineStartReplacement(source.id)){setAuthMessage('routineMsg','No se pudo identificar la rutina anterior.');return}
+ const name=document.getElementById('routineName');
+ name.value=nextRoutineBlockName(name.value,(Number(source.block_number)||1)+1);
+ return saveRoutine();
+}
 function generateRoutineStructureFromBuilder(){
  if(currentProfile?.role!=='trainer')return;
  const days=smartClamp(Number(document.getElementById('routineAutoDays')?.value)||4,1,6);
@@ -7969,7 +8002,11 @@ function generateRoutineStructureFromBuilder(){
   const report=routineRenderRecoveryReview();
   toast(result.missing.length||report?.conflicts.length||report?.issues.length?'Rutina reorganizada · revisa los avisos':result.omitted.length?`Rutina reorganizada · ${result.omitted.length} ejercicios sobrantes retirados`:'Rutina actual reorganizada ✓');return;
  }
- if(existing>0&&!confirm('Se eliminará la estructura actual del editor y se generará una rutina nueva. ¿Continuar?'))return;
+ const source=editingRoutineId?trainerRoutines.find(r=>r.id===editingRoutineId):null;
+ if(editingRoutineId&&!source){setAuthMessage('routineMsg','No se pudo identificar la rutina original. Vuelve a abrirla antes de generar.');return}
+ const replacement=Boolean(source&&source.status!=='draft');
+ if((existing>0||replacement)&&!confirm(replacement?'Se generará un borrador separado. La rutina anterior seguirá activa hasta que pulses Activar rutina. ¿Continuar?':'Se sustituirá solo la estructura del editor. ¿Continuar?'))return;
+ if(replacement&&!routineStartReplacement(source.id)){setAuthMessage('routineMsg','No se pudo separar el borrador de la rutina original. Comprueba el cliente.');return}
  routineDayCounter=0;document.getElementById('routineDays').innerHTML='';
  const customMissing=[];
  split.forEach(d=>{
@@ -7985,8 +8022,9 @@ function generateRoutineStructureFromBuilder(){
   const block=trainerRoutines.find(r=>r.id===editingRoutineId)?.block_number;
   title.value=`${smartSystemLabel(system)} · ${days} días${block?' · Bloque '+block:''}`;
  }
+ if(replacement)title.value=nextRoutineBlockName(title.value,(Number(source.block_number)||1)+1);
  const coverage=customMissing.length?` ⚠ No se encontraron ejercicios compatibles para: ${customMissing.join(', ')}.`:'';
- setAuthMessage('routineMsg',`Propuesta ${smartSystemLabel(system)} creada.${coverage} Revisa ejercicios, series, RIR y descansos antes de guardar.`);
+ setAuthMessage('routineMsg',`Propuesta ${smartSystemLabel(system)} creada.${coverage} ${routineReplacementSourceId?'La rutina anterior sigue activa. Guarda este borrador por separado.':'Revisa ejercicios, series, RIR y descansos antes de guardar.'}`);
  const report=routineRenderRecoveryReview();
  toast(customMissing.length||report?.conflicts.length||report?.issues.length?'Propuesta generada · revisa los avisos':`Estructura ${smartSystemLabel(system)} generada ✓`);
 }
@@ -8664,7 +8702,7 @@ function saveRoutineRecovery(){
  if(planningDraftBusy)return false;
  const key=routineRecoveryKey();
  if(!key||!document.getElementById('routineBuilderModal')?.classList.contains('open'))return false;
- const draft={version:1,routineId:editingRoutineId,clientId:document.getElementById('routineClient').value,
+ const draft={version:1,routineId:editingRoutineId,replacementSourceId:routineReplacementSourceId,planningDraft:planningDraftState.training,clientId:document.getElementById('routineClient').value,
   name:document.getElementById('routineName').value,goal:document.getElementById('routineGoal').value,
   recoveryHours:document.getElementById('routineRecoveryHours')?.value||'72',recoveryExpected:routineReadRecoveryExpected(),
   savedAt:new Date().toISOString(),days:[...document.querySelectorAll('#routineDays .routine-day-editor')].map(day=>({
@@ -8681,9 +8719,17 @@ function saveRoutineRecovery(){
 function restoreRoutineRecovery(){
  const key=routineRecoveryKey();if(!key)return;
  let draft;try{draft=JSON.parse(localStorage.getItem(key)||'null')}catch(_){return}
- if(!draft||draft.version!==1||draft.clientId!==document.getElementById('routineClient').value||(editingRoutineId&&draft.routineId!==editingRoutineId))return;
+ if(!draft||draft.version!==1||draft.clientId!==document.getElementById('routineClient').value||(editingRoutineId&&draft.routineId!==editingRoutineId&&draft.replacementSourceId!==editingRoutineId))return;
+ const recoveredSource=draft.routineId?trainerRoutines.find(r=>r.id===draft.routineId):null;
+ // Legacy local copies of regenerated active routines had no day IDs. Never
+ // recover them into the live editor, even if they still contain its parent ID.
+ const legacyReplacement=Boolean(recoveredSource&&recoveredSource.status!=='draft'&&((draft.planningDraft?.id)||!(draft.days||[]).some(d=>(recoveredSource.days||[]).some(original=>original.id===d.id))));
+ const replacementSourceId=legacyReplacement?recoveredSource.id:draft.replacementSourceId||null;
+ if(draft.routineId&&!recoveredSource){setAuthMessage('routineMsg','No se encontró la rutina de la copia local. Abre el borrador guardado en tu cuenta.');return}
  if(!confirm('Hay cambios pendientes guardados en este dispositivo. ¿Quieres recuperarlos?'))return;
- if(draft.routineId){editingRoutineId=draft.routineId;setupRoutineModal('edit')}
+ editingRoutineId=draft.routineId||null;routineReplacementSourceId=replacementSourceId;
+ if(draft.planningDraft?.id&&Number.isInteger(draft.planningDraft.version))planningDraftState.training=draft.planningDraft;
+ if(editingRoutineId)setupRoutineModal('edit');
  document.getElementById('routineName').value=draft.name||'';document.getElementById('routineGoal').value=draft.goal||'';
  document.getElementById('routineRecoveryHours').value=String(smartRecoveryHours(draft.recoveryHours));
  document.getElementById('routineRecoveryExpected').value=JSON.stringify(draft.recoveryExpected||{});
@@ -8700,7 +8746,11 @@ function restoreRoutineRecovery(){
    row.querySelector('.re-exercise').dispatchEvent(new Event('change',{bubbles:true}));syncRoutineIsometry(row);
   }
  }
- document.getElementById('routineRecoveryStatus').textContent='Cambios recuperados · pulsa Guardar cambios para guardarlos en la cuenta';
+ if(replacementSourceId&&(!editingRoutineId||legacyReplacement)){
+  if(!routineStartReplacement(replacementSourceId)){setAuthMessage('routineMsg','No se pudo identificar la rutina anterior. No se guardarán cambios sobre ella.');editingRoutineId=null;routineReplacementSourceId=null;routineClearEditorIds();}
+ }
+ routinePlanningSaveUI();
+ document.getElementById('routineRecoveryStatus').textContent='Cambios recuperados · '+(routineEditingActivePlan()?'Guardar cambios aplica al cliente.':'Guardar borrador mantiene la rutina activa anterior.');
  return true;
 }
 // Limit simultaneous writes and wait for every started operation even when one
@@ -8745,12 +8795,30 @@ async function saveRoutine(activate=false){
  if(!routineConfirmRecovery(routineRenderRecoveryReview(),activate||Object.keys(routineReadRecoveryExpected()).length>0))return;
  const wasEditing=Boolean(editingRoutineId);
  const targetRoutineId=editingRoutineId;
- const existingRoutine=wasEditing?trainerRoutines.find(r=>r.id===targetRoutineId):null;
- const editingGeneratedDraft=Boolean(!wasEditing||existingRoutine?.status==='draft');
+ let existingRoutine=wasEditing?trainerRoutines.find(r=>r.id===targetRoutineId):null;
+ let replacementSource=null;
  routineGroupCheckBusy=true;
- try{if(existingRoutine&&sharedRoutineMembers(existingRoutine).length>1&&existingRoutine.client_id!==client_id)throw new Error('No cambies el cliente de una rutina vinculada.');if(!await confirmSharedRoutineSave(existingRoutine))return}
+ try{
+  // Fail closed on stale cache, changed status or mismatched client. Activating
+  // a draft must never target an active or historical routine.
+  if(wasEditing){
+   const {data:live,error}=await routineRequest(sb.from('routines').select('id,trainer_id,client_id,name,goal,status,block_number,previous_routine_id').eq('id',targetRoutineId).eq('trainer_id',currentProfile.id).maybeSingle());
+   if(error)throw error;
+   if(!live||String(live.client_id)!==String(client_id)||live.status!==(activate?'draft':'active'))throw new Error('La rutina cambió de estado o cliente. Vuelve a abrirla antes de guardar; no se modificó ningún entrenamiento.');
+   if(!existingRoutine){await loadTrainerRoutines();existingRoutine=trainerRoutines.find(r=>r.id===targetRoutineId);}
+   existingRoutine={...(existingRoutine||{}),...live};
+  }else if(routineReplacementSourceId){
+   const {data:previous,error}=await routineRequest(sb.from('routines').select('id,trainer_id,client_id,status,block_number').eq('id',routineReplacementSourceId).eq('trainer_id',currentProfile.id).maybeSingle());
+   if(error)throw error;
+   if(!previous||String(previous.client_id)!==String(client_id)||previous.status==='draft')throw new Error('No se pudo comprobar el bloque anterior. Reabre el borrador antes de activar.');
+   replacementSource=previous;
+  }
+  if(existingRoutine&&sharedRoutineMembers(existingRoutine).length>1&&existingRoutine.client_id!==client_id)throw new Error('No cambies el cliente de una rutina vinculada.');
+  if(!await confirmSharedRoutineSave(existingRoutine))return;
+ }
  catch(error){setAuthMessage('routineMsg',vicError(error,'No se pudo comprobar el grupo.'));return}
  finally{routineGroupCheckBusy=false}
+ const editingGeneratedDraft=Boolean(!wasEditing||existingRoutine?.status==='draft');
  const recoveryKey=routineRecoveryKey();
  saveRoutineRecovery();routineSaving=true;
  const lockedControls=[...document.querySelectorAll('#routineBuilderModal input,#routineBuilderModal select,#routineBuilderModal textarea,#routineBuilderModal button')].filter(el=>!el.disabled);
@@ -8789,7 +8857,7 @@ async function saveRoutine(activate=false){
      // Guardar un bloque sugerido nunca lo activa automáticamente. El entrenador
      // puede añadir, quitar y sustituir ejercicios libremente y activarlo más
      // tarde desde el botón independiente "Activar bloque".
-     .update({client_id,name,goal,status:existingRoutine?.status||'active',updated_at:new Date().toISOString()})
+     .update({client_id,name,goal,status:existingRoutine.status,updated_at:new Date().toISOString()})
      .eq('id',routineId).eq('trainer_id',currentProfile.id));
     if(uErr)throw uErr;
    }
@@ -8801,7 +8869,7 @@ async function saveRoutine(activate=false){
    }
   }else{
    const {data:routine,error:rErr}=await routineRequest(sb.from('routines')
-    .insert({trainer_id:currentProfile.id,client_id,name,goal,status:'draft'})
+    .insert({trainer_id:currentProfile.id,client_id,name,goal,status:'draft',...(replacementSource?{previous_routine_id:replacementSource.id,block_number:(Number(replacementSource.block_number)||1)+1}:{})})
     .select('id').single());
    if(rErr)throw rErr;
    routineId=routine.id;
@@ -9011,12 +9079,16 @@ async function saveRoutine(activate=false){
    if(syncError)throw new Error('La rutina principal se guardó, pero no se pudo actualizar el grupo. Reintenta Guardar cambios o usa Actualizar grupo. '+(syncError.message||''));
   }
 
-  if(editingGeneratedDraft){const {error}=await sb.rpc('activate_routine_block',{p_routine_id:routineId});if(error)throw error;}
+  if(activate&&editingGeneratedDraft){const {error}=await sb.rpc('activate_routine_block',{p_routine_id:routineId});if(error)throw error;}
+  const finishedDraftId=planningDraftState.training?.id;
+  if(finishedDraftId&&routineReplacementSourceId){
+   try{const sourceKey=`vic-routine-recovery-v1:${currentProfile.id}:${client_id}:${routineReplacementSourceId}`;const copy=JSON.parse(localStorage.getItem(sourceKey)||'null');if(copy?.planningDraft?.id===finishedDraftId)localStorage.removeItem(sourceKey)}catch(_){}
+  }
   await completePlanningDraft('training');
   const successText=activate&&editingGeneratedDraft?'Rutina activada':editingGeneratedDraft?'Borrador guardado · pendiente de activar':(wasEditing?'Rutina actualizada · historial protegido':'Rutina guardada');
   try{localStorage.removeItem(recoveryKey);localStorage.removeItem(routineRecoveryKey());localStorage.removeItem(`vic-routine-recovery-v1:${currentProfile.id}:${client_id}:${routineId}`)}catch(_){}
   document.getElementById('routineBuilderModal')?.classList.remove('open');
-  routineActiveRecoveryKey=null;editingRoutineId=null;setupRoutineModal('create');
+  routineActiveRecoveryKey=null;editingRoutineId=null;planningResetDraft('training');setupRoutineModal('create');
   toast(successText);
 
   // El guardado ya está confirmado. La recarga y el aviso se ejecutan después
@@ -19072,14 +19144,16 @@ const planningDraftConfig={
 };
 const planningDraftState={training:null,nutrition:null,supplements:null};
 let planningDraftBusy=false;
-function planningResetDraft(kind){planningDraftState[kind]=null;}
+function planningResetDraft(kind){planningDraftState[kind]=null;if(kind==='training')routineReplacementSourceId=null;}
 function routineEditingActivePlan(){
- return !planningDraftState.training&&Boolean(editingRoutineId)&&trainerRoutines.some(r=>r.id===editingRoutineId&&r.status==='active');
+ return !planningDraftState.training&&!routineReplacementSourceId&&Boolean(editingRoutineId)&&trainerRoutines.some(r=>r.id===editingRoutineId&&r.status==='active');
 }
 function routinePlanningSaveUI(){
  const active=routineEditingActivePlan(),button=document.getElementById('saveRoutineBtn');
  const activation=document.querySelector('#routineBuilderModal .planning-activate');
+ const separateDraft=document.getElementById('saveRoutineAsDraftBtn');
  if(activation)activation.hidden=active;
+ if(separateDraft)separateDraft.hidden=!active;
  if(button&&!button.disabled){
   const label=active?'Guardar cambios':'Guardar borrador';
   if(button.textContent!==label)button.textContent=label;
@@ -19097,6 +19171,7 @@ function collectPlanningSnapshot(kind){
  const snapshot={schema:1,fields:planningFields(modal,true)};
  if(kind==='training'){
   snapshot.sourceId=editingRoutineId;
+  snapshot.replacementSourceId=routineReplacementSourceId;
   snapshot.days=[...document.querySelectorAll('#routineDays .routine-day-editor')].map(day=>({id:day.dataset.dayId||null,
    // Day fields are captured separately so adding exercises cannot shift their indexes.
    dayFields:routineRecoveryFields(day).filter(f=>!f.className.startsWith('re-')),
@@ -19179,7 +19254,18 @@ async function openPlanningDraft(kind,id){
   document.getElementById(planningDraftConfig[kind].client).value=row.client_id;
   document.getElementById(planningDraftConfig[kind].client).disabled=Boolean(snapshot.sourceId);
   planningDraftState[kind]={id:row.id,version:row.version};
-  if(kind==='training'){routinePlanningSaveUI();routineRenderRecoveryReview();}
+  if(kind==='training'){
+   routineReplacementSourceId=snapshot.replacementSourceId||null;
+   const source=snapshot.sourceId?trainerRoutines.find(r=>r.id===snapshot.sourceId):null;
+   // Old private drafts referenced the live routine. Recover them detached and
+   // force a separate draft so publishing cannot replace the old row in place.
+   if(source&&source.status!=='draft'){
+    if(!routineStartReplacement(source.id))throw new Error('No se pudo separar el borrador del bloque original.');
+   }else if(!snapshot.sourceId&&routineReplacementSourceId){
+    if(!routineStartReplacement(routineReplacementSourceId))throw new Error('No se pudo comprobar el bloque anterior.');
+   }
+   routinePlanningSaveUI();routineRenderRecoveryReview();
+  }
   document.getElementById(planningDraftConfig[kind].message).textContent='📝 Borrador privado recuperado. Guardar conserva tus cambios; Activar los muestra al cliente.';
   if(kind==='nutrition'){
    // Draft identity stays separate from the live plan: the full editor must also
@@ -19211,6 +19297,10 @@ async function completePlanningDraft(kind){
 async function publishPlanningDraft(kind){
  if(currentProfile?.role!=='trainer'||planningDraftBusy||vicDataMutationActive()||trainerProposalBusy)return;
  if(!confirm('¿Activar este plan? El cliente verá estos cambios y el plan anterior conservará su historial.'))return;
+ if(kind==='training'&&editingRoutineId){
+  const source=trainerRoutines.find(r=>r.id===editingRoutineId);
+  if(source&&source.status!=='draft'&&!routineStartReplacement(source.id)){setAuthMessage('routineMsg','No se pudo separar el borrador de la rutina anterior.');return}
+ }
  if(!await savePlanningDraft(kind,true))return;
  if(kind==='training')await saveRoutine(true);
  else if(kind==='nutrition')await saveNutritionPlan(true);

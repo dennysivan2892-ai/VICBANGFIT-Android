@@ -11,7 +11,7 @@ const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/st
  select(){return this},insert(payload){q.action='insert';q.payload=payload;return this},update(payload){q.action='update';q.payload=payload;return this},delete(){q.action='delete';return this},eq(k,v){q.filters.push([k,v]);return this},order(){return this},limit(){return this},in(){return this},is(){return this},
  maybeSingle(){return this.execute(true)},single(){return this.execute(true)},then(resolve,reject){return this.execute(false).then(resolve,reject)},
  async execute(single){if(window.writeGate&&q.action!=='select')await window.writeGate;window.requests.push(q);if(window.fail&&q.action!=='select')return {error:{message:'Sin conexión'}};const storage=table==='planning_drafts'?window.rows:(window.live[table]||=[]);let matches=storage.filter(r=>q.filters.every(([k,v])=>r[k]===v));
- if(q.action==='insert'){matches=[{id:crypto.randomUUID(),...q.payload}];storage.push(...matches)}
+ if(q.action==='insert'){matches=(Array.isArray(q.payload)?q.payload:[q.payload]).map(payload=>({id:crypto.randomUUID(),...payload}));storage.push(...matches)}
  if(q.action==='update')matches.forEach(r=>Object.assign(r,q.payload));
  if(q.action==='delete')window.rows=window.rows.filter(r=>!matches.includes(r));
  return {data:JSON.parse(JSON.stringify(single?(matches[0]||null):matches)),error:null};}
@@ -120,5 +120,98 @@ const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/st
  run(`editingRoutineId='active';planningDraftState.training={id:'private',version:1};routinePlanningSaveUI()`);
  assert.equal(el('saveRoutineBtn').textContent,'Guardar borrador');
  assert.equal(one('#routineBuilderModal .planning-activate').hidden,false);
- await window.happyDOM.abort();window.close();console.log('PASS active routine saves directly, keeps status, syncs group, and sends no notification; private drafts remain private');
+ // Regression: opening an active routine and using 'Generar una rutina nueva'
+ // must construct an independent private draft, not archive its current days.
+ const original={id:'active',client_id:'laura',trainer_id:'trainer',name:'Activa',goal:null,status:'active',block_number:1};
+ const originalDay={id:'old-day',routine_id:'active',day_number:1,name:'Pecho',is_archived:false};
+ const originalExercise={id:'old-ex',workout_day_id:'old-day',exercise_id:'press',name:'Press inclinado con mancuernas',exercise_order:1,rest_seconds:90,is_archived:false};
+ const originalSet={id:'old-set',workout_exercise_id:'old-ex',set_number:1,target_reps_min:8,target_reps_max:12,target_rir:2,is_archived:false};
+ window.live.routines=[original];window.live.workout_days=[originalDay];window.live.workout_exercises=[originalExercise];window.live.workout_sets=[originalSet];
+ window.rows=[];window.requests=[];window.calls=[];
+ run("vicDataMutationDepth=0;localStorage.clear();trainerRoutines=[{...live.routines[0],days:[{...live.workout_days[0],exercises:[{...live.workout_exercises[0],sets:[live.workout_sets[0]]}]}]}];planningResetDraft('training')");
+ await run("openEditRoutine('active',true)");
+ assert.equal(one('.routine-day-editor').dataset.dayId,'old-day');
+ assert.equal(el('saveRoutineBtn').textContent,'Guardar cambios');
+ assert.equal(el('saveRoutineAsDraftBtn').hidden,false);
+ // A manual adjustment can also be saved as a new independent draft.
+ one('.re-notes').value='Pendiente de revisar';
+ await run('saveRoutineAsNewDraft()');
+ assert.equal(window.rows.length,1);assert.equal(window.rows[0].snapshot.replacementSourceId,'active');
+ assert.equal(window.rows[0].snapshot.days[0].id,null);
+ assert.equal(window.rows[0].snapshot.days[0].exercises[0].dataset.weId||'','');
+ assert.equal(original.status,'active');
+ assert.equal(window.requests.some(q=>q.action!=='select'&&q.table!=='planning_drafts'),false);
+ // Older cloud drafts can still contain the active ID and its exercise IDs.
+ // Opening one must detach those IDs before any save or activation.
+ const legacy=window.rows[0];
+ legacy.source_id='active';legacy.snapshot.sourceId='active';delete legacy.snapshot.replacementSourceId;
+ legacy.snapshot.days[0].id='old-day';legacy.snapshot.days[0].exercises[0].dataset.weId='old-ex';legacy.snapshot.days[0].exercises[0].dataset.setIds='["old-set"]';
+ await run("closeRoutineBuilder();localStorage.clear();openPlanningDraft('training','"+legacy.id+"')");
+ assert.equal(run('editingRoutineId'),null);assert.equal(run('routineReplacementSourceId'),'active');
+ assert.equal(one('.routine-day-editor').dataset.dayId,'');assert.equal(one('.routine-exercise-row').dataset.weId,'');
+ await run('saveRoutine()');assert.equal(legacy.source_id,null);assert.equal(legacy.snapshot.replacementSourceId,'active');
+ // Start another independent test from the active editor.
+ await run("closeRoutineBuilder();localStorage.clear();openEditRoutine('active',true)");
+ window.rows=[];window.requests=[];
+ el('routineAutoApplyMode').value='replace';el('routineAutoSystem').value='custom';
+ el('routineAutoDays').value='1';el('routineAutoFrequency').value='1';el('routineAutoLevel').value='advanced';el('routineAutoExerciseStyle').value='standard';el('routineCustomSplit').value='Día 1: Pecho';
+ let confirmation='';window.confirm=msg=>{confirmation=msg;return false};
+ run('generateRoutineStructureFromBuilder()');
+ assert.match(confirmation,/borrador separado/);assert.equal(run('editingRoutineId'),'active');assert.equal(one('.routine-day-editor').dataset.dayId,'old-day');
+ window.confirm=()=>true;run('generateRoutineStructureFromBuilder()');
+ assert.equal(run('editingRoutineId'),null);assert.equal(run('routineReplacementSourceId'),'active');
+ assert.equal(el('saveRoutineBtn').textContent,'Guardar borrador');
+ assert.equal(el('saveRoutineAsDraftBtn').hidden,true);
+ assert.equal(one('#routineBuilderModal .planning-activate').hidden,false);
+ assert.equal(el('routineClient').disabled,true);
+ assert.match(el('routineModalCopy').textContent,/anterior sigue activa/);
+ assert.ok([...window.document.querySelectorAll('.routine-day-editor')].every(d=>!d.dataset.dayId));
+ assert.ok([...window.document.querySelectorAll('.routine-exercise-row')].every(r=>!r.dataset.weId&&JSON.parse(r.dataset.setIds||'[]').length===0));
+ const generatedCount=window.document.querySelectorAll('#routineDays .routine-exercise-row').length;assert.ok(generatedCount>0);
+ const oldData=JSON.stringify([originalDay,originalExercise,originalSet]);
+ await run('saveRoutine()');
+ assert.equal(window.rows.length,1);const replacementId=window.rows[0].id;
+ assert.equal(window.rows[0].source_id,null);assert.equal(window.rows[0].snapshot.replacementSourceId,'active');
+ assert.equal(window.requests.some(q=>q.action!=='select'&&q.table!=='planning_drafts'),false);
+ assert.equal(original.status,'active');
+ // Local recovery from the original routine must resume the replacement as
+ // private, and repeated saving reuses the same draft identity.
+ await run("closeRoutineBuilder();openEditRoutine('active')");
+ assert.equal(run('editingRoutineId'),null);assert.equal(run('routineReplacementSourceId'),'active');
+ await run('saveRoutine()');assert.equal(window.rows.length,1);assert.equal(window.rows[0].id,replacementId);
+ // The server draft can be reopened on another device without local state.
+ await run("closeRoutineBuilder();localStorage.clear();openPlanningDraft('training','"+replacementId+"')");
+ assert.equal(run('editingRoutineId'),null);assert.equal(run('routineReplacementSourceId'),'active');
+ assert.equal(window.document.querySelectorAll('#routineDays .routine-exercise-row').length,generatedCount);
+ assert.equal(JSON.stringify([originalDay,originalExercise,originalSet]),oldData);
+ // Run the real bulk-create path, simulate a failed verification, and assert
+ // that the previous routine remains untouched and no activation is called.
+ run(`routineConfirmRecovery=()=>true;window.rejectVerify=true;verifyRoutineSavedState=async(id,expected)=>{
+  const days=live.workout_days.filter(d=>d.routine_id===id);
+  if(!days.length)throw new Error('Días no guardados');
+  if(live.workout_exercises.filter(e=>days.some(d=>d.id===e.workout_day_id)).length!==expected.reduce((n,d)=>n+d.exercises.length,0))throw new Error('Ejercicios incompletos');
+  calls.push('verified');if(rejectVerify)throw new Error('Verificación interrumpida');
+ };
+ sb.rpc=async(name,args)=>{calls.push(name);if(name==='activate_routine_block'){
+  const target=live.routines.find(r=>r.id===args.p_routine_id);
+  if(!target||target.status!=='draft')throw new Error('Intento de activar una rutina incorrecta');
+  for(const r of live.routines)if(r.client_id===target.client_id&&r.status==='active')r.status='completed';
+  target.status='active';
+ }return {error:null}};`);
+ await run("publishPlanningDraft('training')");
+ assert.equal(window.live.routines.length,2);
+ const staged=window.live.routines.find(r=>r.id!=='active');assert.equal(staged.status,'draft');assert.equal(staged.previous_routine_id,'active');assert.equal(staged.block_number,2);
+ assert.equal(original.status,'active');assert.equal(JSON.stringify([originalDay,originalExercise,originalSet]),oldData);
+ assert.equal(window.calls.includes('activate_routine_block'),false);
+ // Retry the same draft, not a second parent; activate only after verification.
+ window.rejectVerify=false;run("vicDataMutationDepth=0");await run("publishPlanningDraft('training')");await Promise.resolve();
+ assert.equal(window.live.routines.length,2);assert.equal(original.status,'completed');assert.equal(staged.status,'active');
+ assert.equal(JSON.stringify([originalDay,originalExercise,originalSet]),oldData);
+ assert.equal(window.calls.filter(c=>c==='activate_routine_block').length,1);assert.equal(window.calls.filter(c=>c==='notification').length,1);
+ // A stale client cache cannot write active changes to a now-inactive block.
+ run("vicDataMutationDepth=0;trainerRoutines=[{...live.routines[0],status:'active',days:[]}];editingRoutineId='active';planningResetDraft('training');document.getElementById('routineClient').value='laura';document.getElementById('routineName').value='No sobrescribir'");
+ const writesBefore=window.requests.filter(q=>q.action!=='select').length;
+ await run('saveRoutine()');assert.equal(window.requests.filter(q=>q.action!=='select').length,writesBefore);
+ assert.match(el('routineMsg').textContent,/cambió de estado/);
+ await window.happyDOM.abort();window.close();console.log('PASS active edits, independent replacement drafts, local/cloud recovery, failed verification, safe activation, stale-state guard');
 })().catch(e=>{console.error(e);process.exitCode=1});
