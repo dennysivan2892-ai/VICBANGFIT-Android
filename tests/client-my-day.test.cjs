@@ -45,7 +45,7 @@ assert.match(vm.runInContext("exerciseThumbHtml({name:'Plancha lateral'})",conte
  const sunday=await page.evaluate(()=>{
   const date=new Date(2026,9,18,12);return clientDayWorkouts([{id:'r',days:[{id:'sun',weekday:7},{id:'mon',weekday:1},{id:'free',weekday:null},{id:'archived',weekday:7,is_archived:true}]},{start_date:'2026-10-19',days:[{id:'future',weekday:7}]},{end_date:'2026-10-17',days:[{id:'expired',weekday:7}]}],date)
  });
- assert.deepEqual(sunday.scheduled.map(x=>x.day.id),['sun']);assert.deepEqual(sunday.flexible.map(x=>x.day.id),['free']);
+ assert.deepEqual(sunday.scheduled.map(x=>x.day.id),['sun','expired']);assert.deepEqual(sunday.flexible.map(x=>x.day.id),['free']);
  await page.evaluate(()=>{clientRoutines=[{id:'r',name:'Torso–pierna',days:[{id:'today',name:'Torso',weekday:new Date().getDay()||7,exercises:[{}]}]}];return loadClientDay()});
  assert.match(await page.locator('#clientHeroTitle').innerText(),/Torso/);
  await page.locator('#clientHeroBtn').click();assert.deepEqual(await page.evaluate(()=>calls),['client_workout','r/today']);

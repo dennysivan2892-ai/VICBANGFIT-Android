@@ -30,6 +30,8 @@ jobs:
       - run: node tests/exercise-guides.test.cjs
       - run: node tests/nutrition-adjustments.test.cjs
       - run: node tests/client-my-day.test.cjs
+      - run: node tests/routine-safe-save.test.cjs
+      - run: node tests/routine-active-save.test.cjs
       - run: node tests/nutrition-supplements.test.cjs
       - run: node tests/trainer-proposals.test.cjs
       - run: node tests/training-levels.test.cjs
