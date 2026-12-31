@@ -28,8 +28,8 @@ jobs:
       - run: node tests/exercise-guides.unit.cjs
       - run: npx playwright install --with-deps chromium --only-shell
       - run: node tests/exercise-guides.test.cjs
-      - run: node tests/nutrition-adjustments.test.cjs
       - run: node tests/client-my-day.test.cjs
+      - run: node tests/nutrition-adjustments.test.cjs
       - run: node tests/nutrition-supplements.test.cjs
       - run: node tests/trainer-proposals.test.cjs
       - run: node tests/training-levels.test.cjs
@@ -39,3 +39,19 @@ jobs:
       - run: node tests/nutrition-existing-plan.test.cjs
       - run: node tests/nutrition-save-performance.test.cjs
       - run: node tests/nutrition-current-adjustment.test.cjs
+
+  routine-checks:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: node tests/routine-safe-save.test.cjs
+      - run: node tests/routine-safe-save-ui.test.cjs
+      - run: node tests/routine-copy-bulk.test.cjs
+      - run: node tests/routine-pagination.test.cjs
+      - run: node tests/routine-manual-order.test.cjs
+      - run: node tests/routine-active-save.test.cjs

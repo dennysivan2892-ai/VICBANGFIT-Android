@@ -88,7 +88,7 @@ const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/st
  run('vicDataMutationDepth=0');
 
  // An active routine uses the live save path without activation or notification.
- window.live.routines=[{id:'active',client_id:'laura',trainer_id:'trainer',name:'Activa',goal:null,status:'active'}];
+ window.live.routines=[{id:'active',client_id:'laura',trainer_id:'trainer',name:'Activa',goal:null,status:'active',updated_at:'2026-12-30T00:00:00Z'}];
  window.calls=[];
  run(`trainerRoutines=[{...live.routines[0],days:[]}];editingRoutineId='active';planningResetDraft('training');
  document.getElementById('routineName').value='Activa';document.getElementById('routineGoal').value='';
@@ -96,15 +96,15 @@ const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/st
  routinePlanningSaveUI();
  routineRequest=q=>q;routineWritePool=async()=>{};verifyRoutineSavedState=async()=>{calls.push('verified')};
  confirmSharedRoutineSave=async()=>true;loadTrainerRoutines=async()=>{};
- sb.rpc=async(name)=>{calls.push(name);return {error:null}};
+ sb.rpc=async(name,args)=>{calls.push(name);return {data:name==='save_active_routine_changes'?args.p_routine_id:null,error:null}};
  sb.functions={invoke:async()=>{calls.push('notification');return {data:{},error:null}}};`);
- assert.equal(el('saveRoutineBtn').textContent,'Guardar cambios');
+ assert.equal(el('saveRoutineBtn').textContent,'Guardar cambios en activa');
  assert.equal(one('#routineBuilderModal .planning-activate').hidden,true);
  const draftsBefore=window.rows.length;
  await run('saveRoutine()');await Promise.resolve();
  assert.equal(window.rows.length,draftsBefore);
  assert.equal(window.live.routines[0].status,'active');
- assert.ok(window.calls.includes('verified'));assert.ok(window.calls.includes('sync_shared_routine'));
+ assert.ok(window.calls.includes('verified'));assert.ok(window.calls.includes('save_active_routine_changes'));
  assert.equal(window.calls.includes('activate_routine_block'),false);
  assert.equal(window.calls.includes('notification'),false);
  // A recovered local copy may contain IDs from a partial save. IDs that are
@@ -131,7 +131,7 @@ const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/st
  run("vicDataMutationDepth=0;localStorage.clear();trainerRoutines=[{...live.routines[0],days:[{...live.workout_days[0],exercises:[{...live.workout_exercises[0],sets:[live.workout_sets[0]]}]}]}];planningResetDraft('training')");
  await run("openEditRoutine('active',true)");
  assert.equal(one('.routine-day-editor').dataset.dayId,'old-day');
- assert.equal(el('saveRoutineBtn').textContent,'Guardar cambios');
+ assert.equal(el('saveRoutineBtn').textContent,'Guardar cambios en activa');
  assert.equal(el('saveRoutineAsDraftBtn').hidden,false);
  // A manual adjustment can also be saved as a new independent draft.
  one('.re-notes').value='Pendiente de revisar';
