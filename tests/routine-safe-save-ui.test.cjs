@@ -44,6 +44,8 @@ const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/st
  assert.equal(calls[0].args.p_days[0].id,'d1');assert.equal(calls[0].args.p_days[0].exercises[0].id,'e1');
  assert.equal(calls[0].args.p_days[0].exercises[0].sets,2);
  assert.equal(window.requests.some(q=>q.action&&q.action!=='select'),false);
+ // Wait for the realtime mutation debounce to finish, just as the real UI does.
+ await new Promise(resolve=>setTimeout(resolve,1300));
  // A separate draft keeps existing rows completely untouched.
  await run("openEditRoutine('active',true)");window.requests=[];window.rows=[];
  await run('saveRoutineAsNewDraft()');
