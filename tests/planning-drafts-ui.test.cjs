@@ -74,6 +74,53 @@ const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/st
  await run(`closeRoutineBuilder();openPlanningDraft('training','${trainingId}')`);assert.equal(one('.re-sets').value,'4');assert.equal(one('.re-notes').value,'Revisar técnica');assert.equal(one('.routine-cardio-minutes').value,'23');
  assert.equal(one('.re-exercise').value,'press');assert.equal(one('.re-thumb img').getAttribute('src'),'https://vicbangfit.test/incline.jpg');assert.equal(one('.re-thumb img').getAttribute('alt'),'Press inclinado con mancuernas');
  assert.equal(window.requests.some(q=>q.action!=='select'&&q.table!=='planning_drafts'),false);
+ // Archived source (as after restoring an older active block): restore the
+ // saved snapshot directly, keep its values and detach all historical IDs.
+ const originalDraft=window.rows.find(r=>r.id===trainingId);
+ const legacy=JSON.parse(JSON.stringify(originalDraft));legacy.id='archived-draft';legacy.source_id='archived-parent';legacy.snapshot.sourceId='archived-parent';
+ legacy.snapshot.days[0].id='historic-day';legacy.snapshot.days[0].exercises[0].dataset.weId='historic-exercise';legacy.snapshot.days[0].exercises[0].dataset.setIds='["historic-set"]';
+ window.rows.push(legacy);
+ window.live.routines=[{id:'archived-parent',trainer_id:'trainer',client_id:'laura',status:'archived',previous_routine_id:'active-parent',block_number:2},{id:'active-parent',trainer_id:'trainer',client_id:'laura',status:'active',block_number:1}];
+ run('trainerRoutines=[];loadTrainerRoutines=async()=>{throw new Error("Archived recovery must not load routine list");}');
+ const writesBefore=window.requests.filter(q=>q.action&&q.action!=='select').length;
+ await run("closeRoutineBuilder();openPlanningDraft('training','archived-draft')");
+ assert.equal(el('routineBuilderModal').classList.contains('open'),true);
+ assert.equal(run('planningDraftState.training.id'),'archived-draft');
+ assert.equal(run('editingRoutineId'),null);
+ assert.equal(run('routineReplacementSourceId'),'active-parent');
+ assert.equal(one('.routine-day-editor').dataset.dayId,'');
+ assert.equal(one('.routine-exercise-row').dataset.weId,'');
+ assert.equal(one('.routine-exercise-row').dataset.setIds,'[]');
+ assert.equal(one('.re-sets').value,'4');assert.equal(one('.re-exercise').value,'press');assert.equal(one('.re-notes').value,'Revisar técnica');
+ assert.equal(el('saveRoutineBtn').textContent,'Guardar borrador');
+ assert.equal(window.requests.filter(q=>q.action&&q.action!=='select').length,writesBefore);
+ await run('saveRoutine()');
+ assert.equal(window.rows.find(r=>r.id==='archived-draft').snapshot.sourceId,null);
+ assert.equal(window.rows.find(r=>r.id==='archived-draft').snapshot.replacementSourceId,'active-parent');
+ assert.equal(window.live.routines.find(r=>r.id==='active-parent').status,'active');
+ assert.equal(window.live.routines.find(r=>r.id==='archived-parent').status,'archived');
+ // The repaired snapshot resumes correctly even when the previous block is not
+ // in the in-memory list, and a missing source cannot prevent recovery.
+ await run("closeRoutineBuilder();openPlanningDraft('training','archived-draft')");
+ assert.equal(run('routineReplacementSourceId'),'active-parent');
+ assert.equal(one('.re-notes').value,'Revisar técnica');
+ const missing=JSON.parse(JSON.stringify(originalDraft));missing.id='missing-parent';missing.snapshot.sourceId='removed';missing.snapshot.days[0].id='gone';window.rows.push(missing);
+ await run("closeRoutineBuilder();openPlanningDraft('training','missing-parent')");
+ assert.equal(run('planningDraftState.training.id'),'missing-parent');
+ assert.equal(run('editingRoutineId'),null);assert.equal(run('routineReplacementSourceId'),null);assert.equal(one('.routine-day-editor').dataset.dayId,'');
+ assert.equal(one('.re-exercise').value,'press');assert.equal(one('.re-sets').value,'4');
+ // A real, still-private materialized parent keeps its row identity for safe
+ // reconciliation on later activation. Opening still does not write anything.
+ const materialized=JSON.parse(JSON.stringify(originalDraft));materialized.id='materialized-draft';materialized.snapshot.sourceId='private-parent';materialized.source_id='private-parent';materialized.snapshot.days[0].id='private-day';materialized.snapshot.days[0].exercises[0].dataset.weId='private-exercise';
+ window.rows.push(materialized);
+ window.live.routines.push({id:'private-parent',trainer_id:'trainer',client_id:'laura',status:'draft',block_number:2});
+ run("loadTrainerRoutines=async()=>{trainerRoutines=[{...live.routines.find(r=>r.id==='private-parent'),days:[]}]}");
+ const countBefore=window.requests.filter(q=>q.action&&q.action!=='select').length;
+ await run("closeRoutineBuilder();openPlanningDraft('training','materialized-draft')");
+ assert.equal(run('editingRoutineId'),'private-parent');assert.equal(run('planningDraftState.training.id'),'materialized-draft');
+ assert.equal(one('.routine-day-editor').dataset.dayId,'private-day');assert.equal(one('.routine-exercise-row').dataset.weId,'private-exercise');
+ assert.equal(window.requests.filter(q=>q.action&&q.action!=='select').length,countBefore);
+ run('closeRoutineBuilder();loadTrainerRoutines=async()=>{};');
  // Activation validates completeness, leaving an incomplete draft private.
  await run(`openPlanningDraft('nutrition','${dietId}')`);await run("publishPlanningDraft('nutrition')");
  assert.equal(window.requests.some(q=>q.action!=='select'&&q.table!=='planning_drafts'),false);assert.equal(window.rows.some(r=>r.id===dietId),true);
