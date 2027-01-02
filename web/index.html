@@ -233,6 +233,14 @@ body.client-mode .sidebar{display:none}body.client-mode .main{margin-left:0;widt
 .cardio-prescription-meta{color:#aaa;font-size:12px;margin-top:5px;line-height:1.45}
 @media(max-width:800px){.routine-cardio-grid{grid-template-columns:1fr 1fr}}
 @media(max-width:520px){.routine-cardio-grid{grid-template-columns:1fr}}
+.routine-biserie-panel{grid-column:1/-1;padding:10px;border:1px solid #b89a56;border-radius:8px;color:#e5c779;background:#201b12}
+.routine-biserie-panel[hidden],.routine-biserie-actions button[hidden]{display:none}
+.routine-biserie-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.routine-exercise-row.biserie-a1,.routine-exercise-row.biserie-a2{border-left:3px solid #cda751;padding-left:9px}
+.routine-biserie-group{border:1px solid #b89a56;border-radius:10px;padding:12px;margin:10px 0;background:#17140f}
+.routine-biserie-heading,.biserie-transition{color:#e5c779}
+.biserie-round{border-top:1px solid #4b3b20;margin-top:12px;padding-top:12px}
+.biserie-transition{padding:9px 0;text-align:center;font-size:.85rem;font-weight:600}
 .routine-exercise-row{display:grid;grid-template-columns:2fr .7fr .7fr .7fr .9fr auto;gap:8px;align-items:end;padding:12px 0;border-top:1px solid #242424}
 .routine-order-controls{display:flex;gap:6px;align-items:center}.routine-order-controls .btn{min-width:84px}.routine-order-controls .btn:disabled{opacity:.34;cursor:not-allowed}.routine-exercise-row.routine-order-moved{border-color:#d8ad4a;background:rgba(216,173,74,.07);border-radius:12px;padding-left:8px;padding-right:8px}
 /* Optional, timed isometry prescription; the legacy advanced-technique fields stay intact. */
@@ -6810,7 +6818,7 @@ function resolveExercisePhotoUrl(ex,photoSex){
  const url=String(ex?.image_url||'').trim(),sex=exercisePhotoSex(photoSex);
  if(!sex||!url.startsWith(VIC_EXERCISE_BASE_PHOTOS))return url;
  const asset=url.slice(VIC_EXERCISE_BASE_PHOTOS.length);
- const original=Object.hasOwn(VIC_EXERCISE_PHOTO_ORIGINAL_SEX,asset)?VIC_EXERCISE_PHOTO_ORIGINAL_SEX[asset]:'';
+ const original=Object.hasOwn(VIC_EXERCISE_PHOTO_ORIGINAL_SEX,asset)?VIC_EXERCISE_PHOTO_ORIGINAL_SEX[asset]:/^vic-new-[0-9a-f-]{36}\.jpg$/.test(asset)?'male':'';
  return original&&original!==sex?VIC_EXERCISE_OTHER_PHOTOS+asset:url;
 }
 function exercisePhotoSexForClient(clientId){
@@ -7028,7 +7036,7 @@ function renderTrainerRoutines(){
      <div class="real-routine-day-head"><div class="real-routine-day-title"><span class="real-routine-day-number">DÍA ${Number(d.day_number)||1}</span><span class="real-routine-day-name">${escHtml(d.name||'Entrenamiento')}</span></div><span class="pill">${(d.exercises||[]).length} ejercicio${(d.exercises||[]).length===1?'':'s'}${d.cardio_enabled?' + cardio':''}</span></div>
      <div class="real-routine-day-body">
      ${workoutScheduleText(d)?`<div class="workout-schedule-badge">🔔 ${escHtml(workoutScheduleText(d))}</div>`:''}
-     ${(d.exercises||[]).length?d.exercises.map(ex=>`<div class="real-routine-exercise"><div class="exercise-routine-line">${exerciseThumbHtml(ex,'',exercisePhotoSexForClient(r.client_id))}<div class="exercise-routine-copy"><b>${escHtml(routineExerciseDisplayName(ex))}</b><div class="meta">${escHtml(formatRoutineSetMeta(ex.sets,ex.notes))}${ex.muscle_group?' · '+escHtml(ex.muscle_group):''}${ex.rest_seconds!=null?' · Descanso '+escHtml(String(ex.rest_seconds))+' s':''}</div>${techniqueBadgeHtml(ex.notes,r.client_id)}${guideButtonHtml(ex,currentProfile.id,r.client_id,true)}</div></div></div>`).join(''):d.cardio_enabled?'':'<div class="muted tiny" style="margin-top:8px">Sin ejercicios.</div>'}
+     ${(d.exercises||[]).length?routineRenderExerciseBlocks(d.exercises,ex=>`<div class="real-routine-exercise"><div class="exercise-routine-line">${exerciseThumbHtml(ex,'',exercisePhotoSexForClient(r.client_id))}<div class="exercise-routine-copy"><b>${escHtml(routineExerciseDisplayName(ex))}</b><div class="meta">${escHtml(formatRoutineSetMeta(ex.sets,ex.notes))}${ex.muscle_group?' · '+escHtml(ex.muscle_group):''}${ex.rest_seconds!=null?' · Descanso '+escHtml(String(ex.rest_seconds))+' s':''}</div>${techniqueBadgeHtml(ex.notes,r.client_id)}${guideButtonHtml(ex,currentProfile.id,r.client_id,true)}</div></div></div>`):d.cardio_enabled?'':'<div class="muted tiny" style="margin-top:8px">Sin ejercicios.</div>'}
      ${cardioPrescriptionHtml(d)}</div>
     </div>`).join(''):'<div class="muted tiny">Esta rutina todavía no tiene días configurados.</div>'}
   </div>`).join('');
@@ -7233,7 +7241,7 @@ function renderClientRoutines(){
      <div class="real-routine-day-head"><div class="real-routine-day-title"><span class="real-routine-day-number">DÍA ${Number(d.day_number)||1}</span><span class="real-routine-day-name">${escHtml(d.name||'Entrenamiento')}</span></div><span class="pill">${(d.exercises||[]).length} ejercicio${(d.exercises||[]).length===1?'':'s'}${d.cardio_enabled?' + cardio':''}</span></div>
      <div class="real-routine-day-body">
      ${workoutScheduleText(d)?`<div class="workout-schedule-badge">🔔 ${escHtml(workoutScheduleText(d))}</div>`:''}
-     ${(d.exercises||[]).length?[...(d.exercises||[])].sort((a,b)=>(a.exercise_order||0)-(b.exercise_order||0)).map(ex=>`<div class="real-routine-exercise"><div class="exercise-routine-line">${exerciseThumbHtml(ex,'',exercisePhotoSexForClient(r.client_id))}<div class="exercise-routine-copy"><b>${escHtml(routineExerciseDisplayName(ex))}</b><div class="meta">${escHtml(formatRoutineSetMeta(ex.sets,ex.notes))}${ex.muscle_group?' · '+escHtml(ex.muscle_group):''}${ex.rest_seconds!=null?' · Descanso '+escHtml(String(ex.rest_seconds))+' s':''}</div>${techniqueBadgeHtml(ex.notes,r.client_id)}${guideButtonHtml(ex,r.trainer_id,r.client_id)}</div></div></div>`).join(''):d.cardio_enabled?'':'<div class="muted tiny" style="margin-top:8px">Sin ejercicios.</div>'}
+     ${(d.exercises||[]).length?routineRenderExerciseBlocks(d.exercises,ex=>`<div class="real-routine-exercise"><div class="exercise-routine-line">${exerciseThumbHtml(ex,'',exercisePhotoSexForClient(r.client_id))}<div class="exercise-routine-copy"><b>${escHtml(routineExerciseDisplayName(ex))}</b><div class="meta">${escHtml(formatRoutineSetMeta(ex.sets,ex.notes))}${ex.muscle_group?' · '+escHtml(ex.muscle_group):''}${ex.rest_seconds!=null?' · Descanso '+escHtml(String(ex.rest_seconds))+' s':''}</div>${techniqueBadgeHtml(ex.notes,r.client_id)}${guideButtonHtml(ex,r.trainer_id,r.client_id)}</div></div></div>`):d.cardio_enabled?'':'<div class="muted tiny" style="margin-top:8px">Sin ejercicios.</div>'}
      ${cardioPrescriptionHtml(d)}
      <button class="btn" style="width:100%;margin-top:12px" type="button" onclick="openWorkoutSession('${r.id}','${d.id}')">▶ ${d.cardio_enabled&&!(d.exercises||[]).length?'Abrir sesión de cardio':'Registrar este entrenamiento'}</button></div>
    </div>`).join(''):'<div class="muted">Esta rutina todavía no tiene días configurados.</div>'}
@@ -7416,6 +7424,30 @@ function isometryTimerHtml(iso){
  if(!iso)return '';
  return `<div class="iso-timer" data-seconds="${iso.seconds}" data-remaining="${iso.seconds*1000}" data-done="false"><div class="iso-timer-output" role="timer" aria-label="Tiempo restante">${isometryTimerLabel(iso.seconds*1000)}</div><div class="iso-timer-copy"><b>Temporizador de isometría</b><div class="muted tiny">${escHtml(VIC_ISOMETRY_MODES[iso.mode])} · ${iso.seconds} s</div></div><button class="btn mini-btn iso-timer-toggle" type="button" onclick="toggleIsometryTimer(this.closest('.iso-timer'))">Iniciar</button><button class="btn dark mini-btn" type="button" onclick="resetIsometryTimer(this.closest('.iso-timer'))">Reiniciar</button><div class="muted tiny iso-timer-status" role="status">Preparado</div></div>`;
 }
+function routineExerciseBlocks(exercises){
+ const rows=[...exercises].sort((a,b)=>(a.exercise_order||0)-(b.exercise_order||0)),blocks=[];
+ for(let i=0;i<rows.length;i++){
+  const a=rows[i],b=rows[i+1],p=parseExercisePrescription(a.notes).biserie,q=b&&parseExercisePrescription(b.notes).biserie;
+  if(p?.role==='a1'&&q?.role==='a2'&&p.key===q.key&&!routineBiserieProblem([a,b])){blocks.push([a,b]);i++;}else blocks.push([a]);
+ }
+ return blocks;
+}
+function routineRenderExerciseBlocks(exercises,render,renderPair=null){
+ return routineExerciseBlocks(exercises).map(block=>block.length===2?(renderPair?renderPair(...block):`<div class="routine-biserie-group"><b class="routine-biserie-heading">Biserie · A1 → A2</b><div class="muted tiny">Sin descanso entre los ejercicios · ${block[1].rest_seconds??0} s al completar A2</div>${block.map(render).join('')}</div>`):render(block[0])).join('');
+}
+function renderBiserieWorkoutSession(a,b,logMap,routine){
+ const sets=ex=>[...(ex.sets||[])].sort((x,y)=>x.set_number-y.set_number);
+ const item=(ex,st,role)=>{
+  const iso=parseExercisePrescription(ex.notes).isometry,hold=iso?.mode==='independent',body=hold&&iso.load==='body',log=logMap.get(st.id)||{};
+  const target=st.target_reps_min===st.target_reps_max?st.target_reps_min:(st.target_reps_min??'—')+'–'+(st.target_reps_max??'—');
+  return `<div class="biserie-workout-step"><div class="workout-exercise-head">${exerciseThumbHtml(ex,'',exercisePhotoSexForClient(routine.client_id))}<div><h3>${role} · ${escHtml(routineExerciseDisplayName(ex))}</h3>${guideButtonHtml(ex,routine.trainer_id,routine.client_id)}${techniqueBadgeHtml(ex.notes,routine.client_id)}</div></div>${isometryTimerHtml(iso)}
+  <div class="workout-log-row${hold?' iso-hold-log'+(body?' iso-body-log':''):''}" data-set-id="${escHtml(st.id)}"><div class="set-label">${role}<div class="workout-target">${hold?'Objetivo '+iso.seconds+' s'+(iso.angle!=null?' · '+iso.angle+'°':''):'Objetivo '+target+' rep · RIR '+(st.target_rir??'—')}</div></div>
+  ${hold?'<input class="wl-reps" type="hidden" value="">':`<input class="wl-reps" type="number" min="0" max="200" inputmode="numeric" placeholder="Reps" value="${log.reps_completed??''}">`}
+  ${body?'<input class="wl-weight" type="hidden" value="">':`<input class="wl-weight" type="number" min="0" max="1000" step="0.5" inputmode="decimal" placeholder="Kg" value="${log.weight_kg??st.target_weight_kg??''}">`}
+  ${hold?'<input class="wl-rir" type="hidden" value="">':`<input class="wl-rir" type="number" min="0" max="10" step="0.5" inputmode="decimal" placeholder="RIR" value="${log.rir_actual??''}">`}<label class="workout-done"><input class="wl-done" type="checkbox" ${log.completed?'checked':''}> Hecha</label></div></div>`;
+ };
+ const bs=sets(b);return `<div class="workout-session-exercise routine-biserie-group"><h3 class="routine-biserie-heading">Biserie · ${sets(a).length} rondas</h3><div class="muted tiny">A1 → A2 sin descanso. Descansa ${b.rest_seconds??0} s después de A2. Registra ambos ejercicios por separado.</div>${sets(a).map((st,i)=>`<div class="biserie-round"><b>Ronda ${i+1}</b>${item(a,st,'A1')}<div class="biserie-transition">↓ Sin descanso</div>${item(b,bs[i],'A2')}<div class="biserie-transition">Descanso · ${b.rest_seconds??0} s</div></div>`).join('')}</div>`;
+}
 function renderWorkoutSession(logs=[]){
  if(!activeWorkoutSession||!activeWorkoutDay)return;
  stopIsometryTimer();
@@ -7424,8 +7456,8 @@ function renderWorkoutSession(logs=[]){
  const started=new Date(activeWorkoutSession.started_at).toLocaleString('es-ES',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
  document.getElementById('workoutSessionMeta').textContent=`${routine.name||'Rutina'} · iniciada ${started}`;
  const body=document.getElementById('workoutSessionBody');
- body.innerHTML=`<div class="workout-session-summary"><b>${day.cardio_enabled&&!(day.exercises||[]).length?'Sesión de cardio pautada':'Registra lo que haces realmente'}</b><div class="muted tiny" style="margin-top:4px">${(day.exercises||[]).length?'Realiza todas las series pautadas. Anota el peso y las repeticiones de la última serie efectiva, sin contar el calentamiento. En las isometrías sigue el tiempo pautado y marca lo que hayas completado. El RIR es opcional. Puedes desplegar las demás series si quieres más detalle. El progreso y el volumen corresponden a las series registradas.':'Realiza el cardio según la pauta de tu entrenador y finaliza la sesión al terminar.'}</div></div>${cardioPrescriptionHtml(day)}`+
- (day.exercises||[]).map(ex=>{const iso=parseExercisePrescription(ex.notes).isometry,hold=iso?.mode==='independent',bodyHold=hold&&iso.load==='body';return `<div class="workout-session-exercise">
+ body.innerHTML=`<div class="workout-session-summary"><b>${day.cardio_enabled&&!(day.exercises||[]).length?'Sesión de cardio pautada':'Registra lo que haces realmente'}</b><div class="muted tiny" style="margin-top:4px">${(day.exercises||[]).length?'Realiza todas las series pautadas. Anota el peso y las repeticiones de la última serie efectiva, sin contar el calentamiento. En las isometrías sigue el tiempo pautado y marca lo que hayas completado. El RIR es opcional. Puedes desplegar las demás series si quieres más detalle. En las biseries registra A1 y A2 de cada ronda. El progreso y el volumen corresponden a las series registradas.':'Realiza el cardio según la pauta de tu entrenador y finaliza la sesión al terminar.'}</div></div>${cardioPrescriptionHtml(day)}`+
+ routineRenderExerciseBlocks(day.exercises||[],ex=>{const iso=parseExercisePrescription(ex.notes).isometry,hold=iso?.mode==='independent',bodyHold=hold&&iso.load==='body';return `<div class="workout-session-exercise">
    <div class="workout-exercise-head">${exerciseThumbHtml(ex,'',exercisePhotoSexForClient(routine.client_id))}<div><h3>${escHtml(routineExerciseDisplayName(ex))}</h3><div class="meta">${ex.muscle_group?escHtml(ex.muscle_group):''}${ex.rest_seconds!=null?' · Descanso '+escHtml(String(ex.rest_seconds))+' segundos':''}</div>${techniqueBadgeHtml(ex.notes,routine.client_id)}</div></div>
    ${guideButtonHtml(ex,routine.trainer_id,routine.client_id)}
    ${hold?'':workoutPreviousReference(ex)}
@@ -7445,7 +7477,7 @@ function renderWorkoutSession(logs=[]){
       <label class="workout-done"><input class="wl-done" type="checkbox" ${log.completed?'checked':''}> ${index===0?'Ejercicio completado':'Hecha'}</label>
     </div>`;
    }).join('')}${(ex.sets||[]).length>1?'</details>':''}
-  </div>`}).join('');
+  </div>`},(a,b)=>renderBiserieWorkoutSession(a,b,logMap,routine));
 }
 async function saveWorkoutProgress(finish=false){
  if(!activeWorkoutSession||!activeWorkoutDay)return;
@@ -7498,13 +7530,14 @@ async function saveWorkoutProgress(finish=false){
 let exerciseManagerRows=[];
 
 const VIC_ADVANCED_TECHNIQUES={
- normal:'Series normales',superset:'Superserie',triset:'Triserie',giant:'Serie gigante',dropset:'Serie descendente',
+ normal:'Series normales',biserie:'Biserie (A1 + A2)',superset:'Superserie',triset:'Triserie',giant:'Serie gigante',dropset:'Serie descendente',
  pyramid_up:'Pirámide ascendente',pyramid_down:'Pirámide descendente',pyramid_full:'Pirámide completa',
  rest_pause:'Rest-pause',myo_reps:'Myo-reps',cluster:'Cluster',isometric:'Isométrico (pauta clásica)',isometric_timed:'Isometría configurable (segundos)',unilateral:'Unilateral',
  eccentric:'Excéntrico controlado',pause:'Repeticiones con pausa',partials:'Repeticiones parciales',tempo:'Tempo',failure:'Al fallo técnico'
 };
 const VIC_ADVANCED_TECHNIQUE_INSTRUCTIONS={
  normal:'',
+ biserie:'Completa A1 y pasa inmediatamente a A2 sin descanso. Descansa después de A2 y repite ambos en cada ronda.',
  superset:'Realiza este ejercicio y el siguiente de forma consecutiva, sin descanso entre ambos. Descansa solo al terminar los dos ejercicios.',
  triset:'Realiza este ejercicio y los dos siguientes de forma consecutiva, sin descanso entre ellos. Descansa solo al completar los tres ejercicios.',
  giant:'Realiza este ejercicio y los tres siguientes de forma consecutiva, sin descanso entre ellos. Descansa solo al completar los cuatro ejercicios.',
@@ -7600,7 +7633,7 @@ function syncRoutineIsometry(row){
 }
 function routineIsometricOnly(row){return row?.querySelector('.re-technique')?.value==='isometric_timed'&&row.querySelector('.re-iso-mode')?.value==='independent'}
 function routinePrescriptionForRow(row){
- return buildExercisePrescription(row.querySelector('.re-technique')?.value,row.querySelector('.re-technique-detail')?.value,row.querySelector('.re-notes')?.value,routineIsometryFromRow(row));
+ return buildExercisePrescription(row.querySelector('.re-technique')?.value,row.querySelector('.re-technique-detail')?.value,row.querySelector('.re-notes')?.value,routineIsometryFromRow(row),routineBiserieFromRow(row));
 }
 function isometryPairHtml(iso,clientId){
  return iso?.pair?`<div class="iso-pair-card">${exerciseThumbHtml(iso.pair,'',exercisePhotoSexForClient(clientId))}<div><b>A2 · ${escHtml(iso.pair.name)}</b><div class="muted tiny">${iso.seconds} s${iso.angle!=null?' · '+iso.angle+'°':''} · sin descanso tras A1</div></div></div>`:'';
@@ -7619,19 +7652,26 @@ function applyRoutineTechniqueInstruction(row,{force=false}={}){
 function techniqueOptions(selected='normal'){
  return Object.entries(VIC_ADVANCED_TECHNIQUES).map(([k,v])=>`<option value="${k}" ${k===selected?'selected':''}>${v}</option>`).join('');
 }
+function normalizeRoutineBiserie(b){
+ if(!b||b.v!==1||!['a1','a2'].includes(b.role)||!/^[-a-zA-Z0-9]{1,80}$/.test(String(b.key||'')))return null;
+ return {v:1,key:String(b.key),role:b.role,originalRest:isometryNumber(b.originalRest,0,900,true)};
+}
+function routineBiserieFromRow(row){
+ return normalizeRoutineBiserie({v:1,key:row?.querySelector('.re-biserie-key')?.value,role:row?.querySelector('.re-biserie-role')?.value,originalRest:row?.querySelector('.re-biserie-rest-backup')?.value});
+}
 function parseExercisePrescription(notes=''){
  const raw=String(notes||''),m=raw.match(/^\[VICADV:([^\]]+)\]\s*/);
  if(!m)return {technique:'normal',detail:'',notes:raw};
- try{const x=JSON.parse(decodeURIComponent(m[1]));const p={technique:x.t||'normal',detail:x.d||'',notes:raw.slice(m[0].length)};const iso=x.t==='isometric_timed'?normalizeIsometry(x.i):null;if(iso)p.isometry=iso;return p}catch(_){return {technique:'normal',detail:'',notes:raw}}
+ try{const x=JSON.parse(decodeURIComponent(m[1]));const p={technique:x.t||'normal',detail:x.d||'',notes:raw.slice(m[0].length)};const iso=x.t==='isometric_timed'?normalizeIsometry(x.i):null;if(iso)p.isometry=iso;const b=normalizeRoutineBiserie(x.b);if(b)p.biserie=b;return p}catch(_){return {technique:'normal',detail:'',notes:raw}}
 }
-function buildExercisePrescription(technique,detail,notes,isometry){
- const clean=String(notes||'').trim();if(!technique||technique==='normal')return clean||null;
+function buildExercisePrescription(technique,detail,notes,isometry,biserie){
+ const b=normalizeRoutineBiserie(biserie);technique=technique||'normal';const clean=String(notes||'').trim();if(technique==='normal'&&!b)return clean||null;
  const iso=technique==='isometric_timed'?normalizeIsometry(isometry):null;
- const tag=encodeURIComponent(JSON.stringify({t:technique,d:iso?isometryInstruction(iso):String(detail||'').trim(),...(iso?{i:iso}:{})}));return `[VICADV:${tag}] ${clean}`.trim();
+ const tag=encodeURIComponent(JSON.stringify({t:technique,d:iso?isometryInstruction(iso):String(detail||'').trim(),...(iso?{i:iso}:{}),...(b?{b}:{})}));return `[VICADV:${tag}] ${clean}`.trim();
 }
 function techniqueBadgeHtml(notes,clientId){
- const p=parseExercisePrescription(notes);if(p.technique==='normal')return p.notes?`<div class="muted tiny">${escHtml(p.notes)}</div>`:'';
- const iso=p.isometry;return `<span class="technique-badge">⚡ ${escHtml(iso?VIC_ISOMETRY_MODES[iso.mode]+' · '+iso.seconds+' s':VIC_ADVANCED_TECHNIQUES[p.technique]||p.technique)}</span>${isometryPairHtml(iso,clientId)}${p.detail?`<div class="muted tiny" style="margin-top:5px">${escHtml(p.detail)}</div>`:''}${p.notes?`<div class="muted tiny" style="margin-top:4px">${escHtml(p.notes)}</div>`:''}`;
+ const p=parseExercisePrescription(notes);const pair=p.biserie?'<span class="technique-badge">'+(p.biserie.role==='a1'?'A1 · sin descanso':'A2 · descanso al terminar')+'</span>':'';if(p.technique==='normal')return pair+( p.notes?`<div class="muted tiny">${escHtml(p.notes)}</div>`:'');
+ const iso=p.isometry;return pair+ `<span class="technique-badge">⚡ ${escHtml(iso?VIC_ISOMETRY_MODES[iso.mode]+' · '+iso.seconds+' s':VIC_ADVANCED_TECHNIQUES[p.technique]||p.technique)}</span>${isometryPairHtml(iso,clientId)}${p.detail?`<div class="muted tiny" style="margin-top:5px">${escHtml(p.detail)}</div>`:''}${p.notes?`<div class="muted tiny" style="margin-top:4px">${escHtml(p.notes)}</div>`:''}`;
 }
 
 const VIC_EXERCISE_EXPANSION=[
@@ -7991,6 +8031,7 @@ function generateRoutineStructureFromBuilder(){
  const split=smartSplit(days,system,priorities,volumeProfile,frequency,customSplit,recoveryHours);
  if(system==='custom'&&!split.length){setAuthMessage('routineMsg','Añade al menos un grupo muscular válido en la distribución personalizada.');return}
  if(existing>0&&applyMode==='reorganize'){
+  if([...document.querySelectorAll('#routineDays .routine-exercise-row')].some(r=>routineBiserieFromRow(r))){setAuthMessage('routineMsg','Desvincula las biseries antes de redistribuir automáticamente los días. Puedes moverlas juntas en el editor.');return;}
   const customLimits=system==='custom';
   const source=editingRoutineId?trainerRoutines.find(r=>r.id===editingRoutineId):null;
   if(editingRoutineId&&!source){setAuthMessage('routineMsg','No se pudo comprobar la rutina original.');return;}
@@ -8089,7 +8130,7 @@ function addRoutineExercise(dayEl,exerciseData=null){
  if(exerciseData?.id)row.dataset.weId=exerciseData.id;
  if(exerciseData?.exercise_id)row.dataset.originalExerciseId=exerciseData.exercise_id;
  row.dataset.setIds=JSON.stringify([...(exerciseData?.sets||[])].sort((a,b)=>(a.set_number||0)-(b.set_number||0)).map(s=>s.id).filter(Boolean));
- row.innerHTML=`<div class="field exercise-select"><label>Ejercicio</label><div style="display:flex;gap:8px;align-items:center"><div class="re-thumb"></div><select class="re-exercise" style="flex:1">${options}</select></div></div><div class="field"><label>Series</label><input class="re-sets" type="number" min="1" max="20" value="${setCount}"></div><div class="field"><label>Rep. mín.</label><input class="re-min" type="number" min="1" max="100" value="${min}"></div><div class="field"><label>Rep. máx.</label><input class="re-max" type="number" min="1" max="100" value="${max}"></div><div class="field"><label>RIR</label><input class="re-rir" type="number" min="0" max="10" step="0.5" value="${rir}"></div><div class="field"><label>Descanso</label><div style="display:flex;align-items:center;gap:6px"><input class="re-rest" type="number" min="0" max="900" step="15" value="${restSeconds}"><span class="muted tiny">s</span></div></div><div class="routine-order-controls"><button class="btn dark mini-btn routine-move-up" type="button" onclick="moveRoutineExercise(this.closest('.routine-exercise-row'),-1)" aria-label="Subir ejercicio">↑ Subir</button><button class="btn dark mini-btn routine-move-down" type="button" onclick="moveRoutineExercise(this.closest('.routine-exercise-row'),1)" aria-label="Bajar ejercicio">↓ Bajar</button></div><button class="btn dark mini-btn routine-suggestion-toggle" type="button" onclick="toggleRoutineSuggestions(this.closest('.routine-exercise-row'))">💡 Sugerencias</button><button class="btn dark mini-btn" type="button" onclick="openExerciseGuide(this.parentElement.querySelector('.re-exercise').value,currentProfile.id,document.getElementById('routineClient').value,true)">▶ Cómo realizarlo</button><button class="btn ghost mini-btn" type="button" onclick="removeRoutineExercise(this.closest('.routine-exercise-row'))">✕</button><div class="routine-suggestions"></div><div class="routine-exercise-advanced"><div class="field"><label>Técnica de entrenamiento</label><select class="re-technique">${techniqueOptions(prescription.technique)}</select></div><div class="field"><label>Configuración avanzada</label><input class="re-technique-detail" value="${escHtml(prescription.detail)}" placeholder="Ej. 3 bajadas del 20% o 30 s"></div><div class="field wide"><label>Indicaciones para este cliente y esta rutina</label><input class="re-notes" value="${escHtml(prescription.notes)}" placeholder="Ej. Alternar lados, 3 s de bajada, sin descanso entre ejercicios…"></div>${routineIsometryFieldsHtml(prescription.isometry)}</div>`;
+ row.innerHTML=`<div class="field exercise-select"><label>Ejercicio</label><div style="display:flex;gap:8px;align-items:center"><div class="re-thumb"></div><select class="re-exercise" style="flex:1">${options}<option value="">Selecciona ejercicio</option></select></div></div><div class="field"><label>Series</label><input class="re-sets" type="number" min="1" max="20" value="${setCount}"></div><div class="field"><label>Rep. mín.</label><input class="re-min" type="number" min="1" max="100" value="${min}"></div><div class="field"><label>Rep. máx.</label><input class="re-max" type="number" min="1" max="100" value="${max}"></div><div class="field"><label>RIR</label><input class="re-rir" type="number" min="0" max="10" step="0.5" value="${rir}"></div><div class="field"><label>Descanso</label><div style="display:flex;align-items:center;gap:6px"><input class="re-rest" type="number" min="0" max="900" step="15" value="${restSeconds}"><span class="muted tiny">s</span></div></div><div class="routine-order-controls"><button class="btn dark mini-btn routine-move-up" type="button" onclick="moveRoutineExercise(this.closest('.routine-exercise-row'),-1)" aria-label="Subir ejercicio">↑ Subir</button><button class="btn dark mini-btn routine-move-down" type="button" onclick="moveRoutineExercise(this.closest('.routine-exercise-row'),1)" aria-label="Bajar ejercicio">↓ Bajar</button></div><button class="btn dark mini-btn routine-suggestion-toggle" type="button" onclick="toggleRoutineSuggestions(this.closest('.routine-exercise-row'))">💡 Sugerencias</button><button class="btn dark mini-btn" type="button" onclick="openExerciseGuide(this.parentElement.querySelector('.re-exercise').value,currentProfile.id,document.getElementById('routineClient').value,true)">▶ Cómo realizarlo</button><button class="btn ghost mini-btn" type="button" onclick="removeRoutineExercise(this.closest('.routine-exercise-row'))">✕</button><div class="routine-suggestions"></div><div class="routine-exercise-advanced"><div class="field"><label>Técnica de entrenamiento</label><select class="re-technique">${techniqueOptions(prescription.technique)}</select></div><div class="field"><label>Configuración avanzada</label><input class="re-technique-detail" value="${escHtml(prescription.detail)}" placeholder="Ej. 3 bajadas del 20% o 30 s"></div><div class="field wide"><label>Indicaciones para este cliente y esta rutina</label><input class="re-notes" value="${escHtml(prescription.notes)}" placeholder="Ej. Alternar lados, 3 s de bajada, sin descanso entre ejercicios…"></div>${routineIsometryFieldsHtml(prescription.isometry)}${routineBiserieFieldsHtml(prescription.biserie)}</div>`;
  dayEl.querySelector('.routine-exercises').appendChild(row);
  if(exerciseData?.exercise_id)row.querySelector('.re-exercise').value=exerciseData.exercise_id;
  const select=row.querySelector('.re-exercise');
@@ -8099,13 +8140,82 @@ function addRoutineExercise(dayEl,exerciseData=null){
  techniqueSelect.value=Object.hasOwn(VIC_ADVANCED_TECHNIQUES,prescription.technique)?prescription.technique:'normal';
  const iso=prescription.isometry;for(const [key,value] of Object.entries({mode:iso?.mode||'independent',joint:iso?.joint||'knee',load:iso?.load||'body',pair:iso?.pair?.id||''}))row.querySelector('.re-iso-'+key).value=value;
  if(techniqueDetail&&prescription.detail===techniqueDefaultInstruction(prescription.technique))techniqueDetail.dataset.autoInstruction=prescription.detail;
- techniqueSelect?.addEventListener('change',()=>{applyRoutineTechniqueInstruction(row,{force:true});syncRoutineIsometry(row);});
+ techniqueSelect?.addEventListener('change',()=>{const pair=routineBiserieFromRow(row);
+  if(pair?.role==='a1'&&techniqueSelect.value!=='biserie'){const next=techniqueSelect.value;routineUnlinkBiserie(row);techniqueSelect.value=next;}
+  applyRoutineTechniqueInstruction(row,{force:true});syncRoutineIsometry(row);refreshRoutineExerciseOrder(row.parentElement);
+ });
  row.querySelector('.routine-isometry').addEventListener('input',()=>syncRoutineIsometry(row));
  row.querySelector('.routine-isometry').addEventListener('change',()=>syncRoutineIsometry(row));
  techniqueDetail?.addEventListener('input',()=>{if(techniqueDetail.value!==techniqueDetail.dataset.autoInstruction)techniqueDetail.dataset.autoInstruction=''});
+ for(const event of ['input','change'])row.querySelector('.re-sets').addEventListener(event,()=>{const pair=routineBiserieFromRow(row),next=row.nextElementSibling;if(pair?.role==='a1'&&routineBiserieFromRow(next)?.key===pair.key)next.querySelector('.re-sets').value=row.querySelector('.re-sets').value;});
  applyRoutineTechniqueInstruction(row);syncRoutineIsometry(row);
- refreshRoutineExerciseOrder(dayEl.querySelector('.routine-exercises'));
+ refreshRoutineExerciseOrder(dayEl.querySelector('.routine-exercises'));return row;
 }
+
+function routineBiserieFieldsHtml(b){
+ return `<input type="hidden" class="re-biserie-key" value="${escHtml(b?.key||'')}"><input type="hidden" class="re-biserie-role" value="${escHtml(b?.role||'')}"><input type="hidden" class="re-biserie-rest-backup" value="${b?.originalRest??''}"><div class="routine-biserie-panel" hidden><b class="routine-biserie-label"></b><div class="routine-biserie-actions"><button type="button" class="btn dark mini-btn biserie-add" onclick="routineLinkBiserie(this.closest('.routine-exercise-row'),true)">+ Añadir A2</button><button type="button" class="btn dark mini-btn biserie-link" onclick="routineLinkBiserie(this.closest('.routine-exercise-row'),false)">Vincular siguiente</button><button type="button" class="btn ghost mini-btn biserie-unlink" onclick="routineUnlinkBiserie(this.closest('.routine-exercise-row'))">Desvincular</button></div></div>`;
+}
+function routineSetBiserie(row,b){
+ for(const [name,value] of Object.entries({key:b?.key||'',role:b?.role||'','rest-backup':b?.originalRest??''}))row.querySelector('.re-biserie-'+name).value=value;
+}
+function routineBiserieRows(container){
+ return [...container.querySelectorAll(':scope > .routine-exercise-row')];
+}
+function routineBiseriePartner(row){
+ const b=routineBiserieFromRow(row);if(!b)return null;
+ return routineBiserieRows(row.parentElement).find(r=>{const p=routineBiserieFromRow(r);return r!==row&&p?.key===b.key&&p.role!==b.role;})||null;
+}
+function routineBiserieRefresh(container){
+ for(const row of routineBiserieRows(container)){
+  const b=routineBiserieFromRow(row),tech=row.querySelector('.re-technique'),panel=row.querySelector('.routine-biserie-panel');if(!panel)continue;
+  const a1=b?.role==='a1',a2=b?.role==='a2',pending=tech.value==='biserie'&&!b,partner=b&&routineBiseriePartner(row);
+  panel.hidden=!b&&!pending;row.classList.toggle('biserie-a1',a1);row.classList.toggle('biserie-a2',a2);
+  panel.querySelector('.routine-biserie-label').textContent=a1?'A1 · pasa a A2 sin descanso':a2?'A2 · descansa al terminar ambos':'Biserie · selecciona o vincula el segundo ejercicio';
+  panel.querySelector('.biserie-add').hidden=!pending;panel.querySelector('.biserie-link').hidden=!pending;panel.querySelector('.biserie-link').disabled=!row.nextElementSibling||!!routineBiserieFromRow(row.nextElementSibling);
+  panel.querySelector('.biserie-unlink').hidden=!b;
+  row.querySelector('.re-rest').disabled=a1;row.querySelector('.re-sets').disabled=a2;
+  for(const opt of tech.options)if(['biserie','superset','triset','giant'].includes(opt.value))opt.disabled=a2;
+  row.querySelector('.re-iso-mode').querySelector('option[value="biserie"]').disabled=a2;
+  if(a2) {row.querySelector('.routine-move-up').disabled=true;row.querySelector('.routine-move-down').disabled=true;}
+  if(a1&&partner===row.nextElementSibling)row.querySelector('.routine-move-down').disabled=!partner.nextElementSibling;
+ }
+}
+function routineLinkBiserie(row,create){
+ if(!row||routineBiserieFromRow(row)||row.querySelector('.re-technique').value!=='biserie')return;
+ const container=row.parentElement;
+ let next=row.nextElementSibling;
+ if(!create&&(!next||routineBiserieFromRow(next)||['biserie','superset','triset','giant'].includes(next.querySelector('.re-technique').value)||routineIsometryFromRow(next)?.mode==='biserie')){toast('Elige un segundo ejercicio sin otra agrupación.');return;}
+ if(create){next=addRoutineExercise(container.closest('.routine-day-editor'));container.insertBefore(next,row.nextElementSibling);const select=next.querySelector('.re-exercise');select.value='';select.dispatchEvent(new Event('change'));}
+ const key=crypto.randomUUID();
+ routineSetBiserie(row,{key,role:'a1',originalRest:row.querySelector('.re-rest').value});routineSetBiserie(next,{key,role:'a2'});
+ row.querySelector('.re-rest').value='0';next.querySelector('.re-sets').value=row.querySelector('.re-sets').value;
+ refreshRoutineExerciseOrder(container);saveRoutineRecovery();
+}
+function routineUnlinkBiserie(row){
+ const b=routineBiserieFromRow(row);if(!b)return;
+ const partner=routineBiseriePartner(row),container=row.parentElement;
+ for(const r of [row,partner].filter(Boolean)){
+  const old=routineBiserieFromRow(r);if(old?.role==='a1'){r.querySelector('.re-rest').value=String(old.originalRest??90);r.querySelector('.re-technique').value='normal';applyRoutineTechniqueInstruction(r,{force:true});syncRoutineIsometry(r);}
+  routineSetBiserie(r,null);
+ }
+ refreshRoutineExerciseOrder(container);saveRoutineRecovery();
+}
+function routineBiserieProblem(exercises){
+ const sorted=[...exercises].sort((a,b)=>(a.exercise_order||0)-(b.exercise_order||0)),seen=new Set();
+ for(let i=0;i<sorted.length;i++){
+  const a=sorted[i],p=parseExercisePrescription(a.notes),b=p.biserie;
+  if(!b){if(p.technique==='biserie')return 'Vincula o añade el ejercicio A2 de cada biserie.';continue;}
+  const next=sorted[i+1],q=next&&parseExercisePrescription(next.notes),pair=q?.biserie;
+  if(b.role!=='a1'||p.technique!=='biserie'||seen.has(b.key)||pair?.key!==b.key||pair?.role!=='a2'||!a.exercise_id||!next.exercise_id||Number(a.rest_seconds)!==0||!(a.sets||[]).length||a.sets.length!==next.sets?.length||['biserie','superset','triset','giant'].includes(q.technique)||q.isometry?.mode==='biserie'||(a.exercise_id===next.exercise_id&&q.isometry?.mode!=='independent'))return 'Revisa la biserie: A1 y A2 deben estar juntos, tener las mismas series y descanso solo después de A2. Para repetir el mismo ejercicio, usa A2 como isometría independiente.';
+  seen.add(b.key);i++;
+ }
+ return '';
+}
+function routineEditorBiserieProblem(day){
+ for(const row of routineBiserieRows(day.querySelector('.routine-exercises'))){if(routineBiserieFromRow(row)){const count=Number(row.querySelector('.re-sets').value);if(!Number.isInteger(count)||count<1||count>20)return 'Indica entre 1 y 20 rondas en la biserie.';}}
+ return routineBiserieProblem(routineBiserieRows(day.querySelector('.routine-exercises')).map((row,i)=>({exercise_order:i+1,exercise_id:row.querySelector('.re-exercise').value,rest_seconds:row.querySelector('.re-rest').value,notes:routinePrescriptionForRow(row),sets:Array.from({length:Math.max(0,Math.min(20,Number(row.querySelector('.re-sets').value)||0))},()=>({}))})));
+}
+
 
 function refreshRoutineExerciseOrder(container){
  if(!container)return;
@@ -8114,15 +8224,19 @@ function refreshRoutineExerciseOrder(container){
   const up=row.querySelector('.routine-move-up'),down=row.querySelector('.routine-move-down');
   if(up)up.disabled=index===0;
   if(down)down.disabled=index===rows.length-1;
- });
+ });routineBiserieRefresh(container);
 }
 function moveRoutineExercise(row,direction){
  const container=row?.parentElement;if(!row||!container)return;
  const rows=[...container.querySelectorAll(':scope > .routine-exercise-row')];
- const index=rows.indexOf(row),target=index+(direction<0?-1:1);
- if(index<0||target<0||target>=rows.length)return;
- if(direction<0)container.insertBefore(row,rows[target]);
- else container.insertBefore(rows[target],row);
+ const index=rows.indexOf(row),b=routineBiserieFromRow(row);
+ if(index<0||b?.role==='a2')return;
+ const own=[row];if(b?.role==='a1'&&routineBiserieFromRow(row.nextElementSibling)?.key===b.key)own.push(row.nextElementSibling);
+ let target=direction<0?index-1:index+own.length;
+ if(target<0||target>=rows.length)return;
+ if(direction<0){if(routineBiserieFromRow(rows[target])?.role==='a2'&&target>0)target--;for(const r of own)container.insertBefore(r,rows[target]);}
+ else {if(routineBiserieFromRow(rows[target])?.role==='a1'&&routineBiserieFromRow(rows[target+1])?.role==='a2')target++;const anchor=rows[target].nextElementSibling;for(const r of own)container.insertBefore(r,anchor);}
+
  row.classList.add('routine-order-moved');
  setTimeout(()=>row.classList.remove('routine-order-moved'),700);
  refreshRoutineExerciseOrder(container);
@@ -8130,7 +8244,7 @@ function moveRoutineExercise(row,direction){
 }
 function removeRoutineExercise(row){
  const container=row?.parentElement;if(!row)return;
- row.remove();refreshRoutineExerciseOrder(container);
+ if(routineBiserieFromRow(row))routineUnlinkBiserie(row);row.remove();refreshRoutineExerciseOrder(container);
 }
 
 function routineMovementFamily(name){
@@ -8189,7 +8303,7 @@ function routineNextBlockSwaps(source,library,progression){
   let changed=0;
   for(const ex of exercises){
    if(changed>=allowance)break;
-   if(ex.notes&&parseExercisePrescription(ex.notes).isometry)continue;
+   if(ex.notes&&(parseExercisePrescription(ex.notes).isometry||parseExercisePrescription(ex.notes).biserie))continue;
    const current=byId.get(String(ex.exercise_id));
    const rec=progression.get(ex.id)?.rec;
    if(!current?.muscle_group||!current.name||!rec||rec.type==='no-data'||rec.type==='decrease')continue;
@@ -8253,6 +8367,7 @@ function routineNextBlockOrderedEntries(exercises,extra,library,swaps){
  const extraMuscle=smartNorm(extra.muscle_group);
  let insertAt=-1;
  for(let i=0;i<entries.length;i++)if(smartNorm(entries[i].meta?.muscle_group)===extraMuscle)insertAt=i+1;
+ if(insertAt>0&&entries[insertAt-1]?.source?.notes&&entries[insertAt]?.source?.notes&&parseExercisePrescription(entries[insertAt-1]?.source?.notes).biserie?.role==='a1'&&parseExercisePrescription(entries[insertAt]?.source?.notes).biserie?.role==='a2')insertAt++;
  entries.splice(insertAt<0?entries.length:insertAt,0,{source:null,extra,meta:extra});
  return entries;
 }
@@ -8303,6 +8418,7 @@ async function activateRoutineBlock(routineId){
  const routine=trainerRoutines.find(r=>r.id===routineId);
  if(!routine){toast('No se encontró el bloque');return}
  if(routine.status!=='draft'){toast('Este bloque ya no está en borrador');await loadTrainerRoutines();return}
+ for(const day of routine.days||[]){const problem=routineBiserieProblem(day.exercises||[]);if(problem){toast(problem);return;}}
  const recoveryDays=(routine.days||[]).filter(d=>!d.is_archived).map(d=>({...d,cardio:Boolean(d.cardio_enabled),...smartRecoveryExerciseLoads(d.exercises||[])}));
  if(!routineConfirmRecovery(smartInspectRecovery(recoveryDays,72),true))return;
  const block=Number(routine.block_number)||2;
@@ -8420,7 +8536,7 @@ async function createNextRoutineBlock(routineId,reconfigure=false){
       workout_day_id:newDay.id,
       exercise_id:swaps.get(ex.id)?.id||ex.exercise_id,
       exercise_order:orderIndex+1,
-      rest_seconds:ex.rest_seconds||null,
+      rest_seconds:ex.rest_seconds??null,
       tempo:ex.tempo||null,
       notes:ex.notes||null,
       is_archived:false
@@ -8751,6 +8867,7 @@ function restoreRoutineRecovery(){
    row.dataset.weId=ex.weId;row.dataset.originalExerciseId=ex.originalExerciseId;row.dataset.setIds=ex.setIds;
    row.querySelector('.re-exercise').dispatchEvent(new Event('change',{bubbles:true}));syncRoutineIsometry(row);
   }
+  refreshRoutineExerciseOrder(day.querySelector('.routine-exercises'));
  }
  if(replacementSourceId&&(!editingRoutineId||legacyReplacement)){
   if(!routineStartReplacement(replacementSourceId)){setAuthMessage('routineMsg','No se pudo identificar la rutina anterior. No se guardarán cambios sobre ella.');editingRoutineId=null;routineReplacementSourceId=null;routineClearEditorIds();}
@@ -8788,6 +8905,7 @@ async function saveRoutine(activate=false){
  if(!client_id||!name){setAuthMessage('routineMsg','Selecciona un cliente y escribe el nombre de la rutina.');return}
  if(!dayEls.length){setAuthMessage('routineMsg','Añade al menos un día de entrenamiento.');return}
  for(const d of dayEls){
+  const biserieProblem=routineEditorBiserieProblem(d);if(biserieProblem){setAuthMessage('routineMsg',biserieProblem);return;}
   const hasStrength=d.querySelectorAll('.routine-exercise-row').length>0;
   const hasCardio=d.querySelector('.routine-cardio-enabled')?.value==='1';
   if(!hasStrength&&!hasCardio){setAuthMessage('routineMsg','Cada día debe tener al menos un ejercicio o una pauta de cardio.');return}
@@ -19291,6 +19409,7 @@ async function openPlanningDraft(kind,id,button=null){
     addRoutineDay({id:d.id,cardio_enabled:true});const day=document.getElementById('routineDays').lastElementChild;
     routineApplyRecoveryFields(day,d.dayFields);setRoutineCardioEnabled(day,day.querySelector('.routine-cardio-enabled').value==='1');
     for(const ex of d.exercises||[]){addRoutineExercise(day);const element=day.querySelector('.routine-exercises').lastElementChild;restoreRoutineIsometryPair(element,ex.dataset?.isoPairSnapshot);planningApplyFields(element,ex.fields);Object.assign(element.dataset,ex.dataset);element.querySelector('.re-exercise').dispatchEvent(new Event('change'));syncRoutineIsometry(element);}
+    refreshRoutineExerciseOrder(day.querySelector('.routine-exercises'));
    }
   }else if(kind==='nutrition'){
    if(snapshot.sourceId){if(!await editNutritionPlan(snapshot.sourceId))return;}
