@@ -31,6 +31,12 @@ jobs:
       - name: Instalar dependencias
         run: npm install
 
+      - name: Verificar ajustes y reglas de nutrición
+        run: |
+          node tests/nutrition-proportional.test.cjs
+          node tests/nutrition-meal-redistribution.test.cjs
+          node tests/nutrition-existing-plan.test.cjs
+
       - name: Mostrar número de compilación en la aplicación
         run: |
           python3 - <<'PY'
