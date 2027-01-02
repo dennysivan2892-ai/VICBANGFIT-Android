@@ -7,7 +7,7 @@ const catalog=html.slice(html.indexOf('const nutritionSubstitutionCatalog='),htm
  const page=await browser.newPage({viewport:{width:390,height:844}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.setContent('<style>'+html.match(/<style>([\s\S]*?)<\/style>/)[1]+'</style>'+block('<div id="nutritionBuilderModal"','<div id="monthlyNutritionReviewModal"'));
  await page.addScriptTag({content:`let nutritionEditingPlanId='diet',nutritionSaving=false,nutritionMealEditorSeq=0,currentProfile={id:'trainer',role:'trainer'},calls=[],messages=[];
- const toast=m=>messages.push(m),scheduleNutritionBuilderSafety=()=>{},nutritionLoadSafetyProfile=async()=>({}),nutritionFoodAllowed=()=>true;
+ const toast=m=>messages.push(m),nutritionFoodThumbHtml=()=>'',scheduleNutritionBuilderSafety=()=>{},nutritionLoadSafetyProfile=async()=>({}),nutritionFoodAllowed=()=>true;
  const sb={from(table){calls.push(table);return {select(){return this},is(){return this},eq(){return this},order(){return this},limit(){return this},async maybeSingle(){return {data:table==='checkins'?{weight_kg:80,checkin_date:'2026-10-20'}:table==='client_details'?{current_weight_kg:85}:{maintenance_kcal:2000,weight_kg:90,updated_at:'2026-10-20'},error:null}}}}};
  ${catalog}\n${['nutritionEsc','nutritionSafetyNorm','nutritionSwapNormalize','nutritionSwapFindFood','nutritionSwapMacros','nutritionSwapBestAmount','nutritionSwapOptions','nutritionAutoLimits','nutritionAutoRound5','nutritionWeightDisplayName','nutritionFoodEditorLine','nutritionParseFoodLine','nutritionMealTime'].map(fn).join('\n')}
  ${block('// BEGIN NUTRITION ADJUSTMENTS','// END NUTRITION ADJUSTMENTS')}
@@ -59,7 +59,8 @@ const catalog=html.slice(html.indexOf('const nutritionSubstitutionCatalog='),htm
  assert.deepEqual(await page.locator('.nutrition-meal-editor').evaluateAll(els=>els.map(el=>el.dataset.mealId)),['meal1','meal2']);
  assert.deepEqual(await page.locator('.nutrition-meal-time').evaluateAll(els=>els.map(el=>el.value)),['14:00','21:00']);
  assert.equal(await page.evaluate(()=>nutritionRulesRead(document.querySelector('.nutrition-meal-editor')).exclude_groups[0]),'fruit');
- assert.equal(Number(await page.locator('#nutritionCalories').inputValue()),await page.evaluate(()=>Math.round(nutritionAdjustmentTotals(nutritionBuilderCollectMeals()).k)));
+ assert.equal(Number(await page.locator('#nutritionCalories').inputValue()),2000,'confirmed target calories retained');
+ assert.equal(Number(await page.locator('#nutritionProtein').inputValue()),150,'confirmed protein target retained');
  assert.ok(Math.abs(await page.evaluate(()=>nutritionEnergyRulesForSave().energy_context.adjustment_pct))<1);
  // Dropdowns use the latest client check-in weight and convert g/kg automatically.
  assert.equal(await page.locator('#nutritionQuickWeight').inputValue(),'80');
