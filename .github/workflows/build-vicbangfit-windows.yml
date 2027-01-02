@@ -29,6 +29,12 @@ jobs:
       - name: Instalar dependencias de la aplicación
         run: npm install
 
+      - name: Verificar ajustes y reglas de nutrición
+        run: |
+          node tests/nutrition-proportional.test.cjs
+          node tests/nutrition-meal-redistribution.test.cjs
+          node tests/nutrition-existing-plan.test.cjs
+
       - name: Preparar cliente Supabase local
         run: npm run build:supabase
 
