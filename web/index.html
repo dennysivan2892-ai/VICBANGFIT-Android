@@ -290,6 +290,28 @@ body.client-mode .sidebar{display:none}body.client-mode .main{margin-left:0;widt
 .workout-exercise-head{display:flex;align-items:center;gap:11px;margin-bottom:9px}
 .workout-exercise-head .exercise-thumb{width:58px;height:58px;flex-basis:58px}
 .re-thumb .exercise-thumb{width:42px;height:42px;flex-basis:42px;border-radius:9px}
+.re-exercise[hidden],.re-iso-pair[hidden]{display:none!important}
+.routine-picker-trigger{display:flex;align-items:center;text-align:left;gap:9px;width:100%;min-height:53px;padding:7px 10px;background:#1a1a1a;border:1px solid #444;border-radius:10px;color:#f1f1f1;cursor:pointer;font:inherit}
+.routine-picker-trigger:hover,.routine-picker-trigger:focus-visible{border-color:#cda751;outline:1px solid #cda751}
+.routine-picker-trigger:disabled{opacity:.55;cursor:not-allowed}
+.routine-picker-copy{min-width:0;flex:1;display:grid;gap:3px}
+.routine-picker-name{font-weight:600;overflow-wrap:anywhere;line-height:1.2}
+.routine-picker-meta{color:#b4b4b4;font-size:11px;line-height:1.2;overflow-wrap:anywhere}
+.routine-picker-chevron{color:#d5b66e;font-size:16px;flex-shrink:0}
+#routineExercisePicker{z-index:190;padding:12px}
+#routineExercisePicker .routine-picker-card{width:min(760px,100%);height:min(78vh,730px);max-height:90vh;display:flex;flex-direction:column;overflow:hidden;padding:16px;gap:12px;box-sizing:border-box}
+.routine-picker-filters{display:grid;grid-template-columns:1fr minmax(135px,36%);gap:8px;align-items:end}
+.routine-picker-filters input,.routine-picker-filters select{width:100%;box-sizing:border-box;min-height:44px}
+.routine-picker-results{overflow-y:auto;min-height:0;flex:1;overscroll-behavior:contain}
+.routine-picker-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.routine-picker-option{display:flex;align-items:center;gap:10px;padding:8px;text-align:left;min-width:0;min-height:80px;color:#f2f2f2;background:#181818;border:1px solid #343434;border-radius:10px;cursor:pointer;font:inherit}
+.routine-picker-option:hover,.routine-picker-option:focus-visible,.routine-picker-option[aria-pressed="true"]{border-color:#d0ad60;background:#241e14;outline:none}
+.routine-picker-option .exercise-thumb{width:64px;height:64px;flex:0 0 64px}
+.routine-picker-option .routine-picker-meta{font-size:12px}
+.routine-picker-option .routine-picker-selected{color:#ddbf7c;font-size:11px;font-weight:600}
+.routine-picker-more{width:100%;margin-top:10px}.routine-picker-more[hidden]{display:none!important}
+.routine-picker-count{color:#b4b4b4;font-size:12px}
+@media(max-width:620px){#routineExercisePicker{padding:9px}#routineExercisePicker .routine-picker-card{height:min(89vh,790px);padding:12px;gap:9px}.routine-picker-grid{grid-template-columns:1fr}.routine-picker-filters{grid-template-columns:1fr}.routine-picker-option .exercise-thumb{width:64px;height:64px;flex:0 0 64px}}
 @media(max-width:900px){.exercise-library-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:620px){.exercise-library-grid{grid-template-columns:1fr}.exercise-library-card .exercise-thumb{width:68px;height:68px;flex-basis:68px}}
 
@@ -4324,6 +4346,18 @@ input:not([type="checkbox"]):not([type="radio"]):focus,select:focus,textarea:foc
  </div>
 </div>
 
+<div id="routineExercisePicker" class="client-modal" role="dialog" aria-modal="true" aria-labelledby="routineExercisePickerTitle" onclick="if(event.target===this)closeRoutineExercisePicker()">
+ <div class="client-modal-card routine-picker-card">
+  <div class="row"><h2 id="routineExercisePickerTitle">Seleccionar ejercicio</h2><button class="btn ghost" type="button" aria-label="Cerrar selector" onclick="closeRoutineExercisePicker()">✕</button></div>
+  <div class="routine-picker-filters">
+   <div class="field"><label for="routineExercisePickerSearch">Buscar</label><input id="routineExercisePickerSearch" type="search" placeholder="Press, sentadilla, multipower…" autocomplete="off" oninput="routineExercisePickerReset()"></div>
+   <div class="field"><label for="routineExercisePickerMuscle">Grupo muscular</label><select id="routineExercisePickerMuscle" onchange="routineExercisePickerReset()"></select></div>
+  </div>
+  <div id="routineExercisePickerCount" class="routine-picker-count" role="status" aria-live="polite"></div>
+  <div class="routine-picker-results" id="routineExercisePickerResults"><div id="routineExercisePickerGrid" class="routine-picker-grid"></div><button id="routineExercisePickerMore" type="button" class="btn dark routine-picker-more" onclick="routineExercisePickerMore()">Ver más ejercicios</button></div>
+ </div>
+</div>
+
 <div id="routineBuilderModal" class="client-modal" onclick="if(event.target===this)closeRoutineBuilder()">
   <div class="client-modal-card routine-builder">
     <div class="row"><div><h2 id="routineModalTitle">Crear rutina</h2><div id="routineModalCopy" class="muted tiny">Asigna una rutina real a uno de tus clientes.</div></div><button class="btn ghost" type="button" onclick="closeRoutineBuilder()">✕</button></div>
@@ -6663,6 +6697,71 @@ async function resetExerciseGuide(){
 
 // END TRAINER EXERCISE GUIDES
 let routineExerciseLibrary=[];
+let routineExercisePickerState=null;
+function routineExercisePickerOptions(select){
+ const available=new Map(routineExerciseLibrary.map(ex=>[String(ex.id),ex]));
+ return [...select.options].filter(o=>o.value).map(o=>available.get(String(o.value))||{id:o.value,name:o.textContent.trim(),muscle_group:'',equipment:''}).sort((a,b)=>String(a.name).localeCompare(String(b.name),'es',{sensitivity:'base'}));
+}
+function routineExerciseChoiceText(row){
+ const select=row?.querySelector('.re-exercise'),button=row?.querySelector('.routine-picker-trigger:not(.routine-iso-picker-trigger)');
+ if(!select||!button)return;
+ const ex=routineExerciseLibrary.find(e=>String(e.id)===String(select.value));
+ const name=ex?.name||select.selectedOptions?.[0]?.textContent?.trim()||'Selecciona ejercicio';
+ button.querySelector('.routine-picker-name').textContent=select.value?name:'Selecciona ejercicio';
+ button.querySelector('.routine-picker-meta').textContent=ex?[ex.muscle_group,ex.equipment].filter(Boolean).join(' · '):'Busca en la biblioteca';
+ button.disabled=select.disabled;
+}
+function routineExercisePickerMatches(rows,query,muscle){
+ const terms=smartNorm(query).trim().split(/\s+/).filter(Boolean);
+ return rows.filter(ex=>(!muscle||String(ex.muscle_group||'')===muscle)&&terms.every(term=>smartNorm([ex.name,ex.muscle_group,ex.equipment].filter(Boolean).join(' ')).includes(term)));
+}
+function openRoutineExercisePicker(trigger,field='re-exercise'){
+ if(currentProfile?.role!=='trainer'||routineSaving||planningDraftBusy)return;
+ const row=trigger?.closest('.routine-exercise-row'),select=row?.querySelector('.'+field);
+ if(!select||select.disabled)return;
+ const modal=document.getElementById('routineExercisePicker'),builder=document.getElementById('routineBuilderModal'),search=document.getElementById('routineExercisePickerSearch'),muscle=document.getElementById('routineExercisePickerMuscle');
+ const rows=routineExercisePickerOptions(select);
+ routineExercisePickerState={trigger,select,rows,limit:48,previousInert:builder.inert};
+ const option=(label,value)=>{const el=document.createElement('option');el.value=value;el.textContent=label;return el;};muscle.replaceChildren(option('Todos los grupos',''),...[...new Set(rows.map(ex=>String(ex.muscle_group||'')).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es')).map(m=>option(m,m)));
+ search.value='';muscle.value='';
+ document.getElementById('routineExercisePickerTitle').textContent=field==='re-iso-pair'?'Seleccionar A2 isométrico':'Seleccionar ejercicio';
+ modal.classList.add('open');builder.inert=true;routineExercisePickerReset();search.focus();
+}
+function closeRoutineExercisePicker(restoreFocus=true){
+ const state=routineExercisePickerState;if(!state)return;
+ document.getElementById('routineExercisePicker').classList.remove('open');
+ document.getElementById('routineBuilderModal').inert=state.previousInert;
+ routineExercisePickerState=null;if(restoreFocus&&state.trigger.isConnected)state.trigger.focus();
+}
+function routineExercisePickerReset(){
+ if(!routineExercisePickerState)return;routineExercisePickerState.limit=48;document.getElementById('routineExercisePickerResults').scrollTop=0;renderRoutineExercisePicker();
+}
+function routineExercisePickerMore(){
+ if(!routineExercisePickerState)return;routineExercisePickerState.limit+=48;renderRoutineExercisePicker();
+}
+function renderRoutineExercisePicker(){
+ const state=routineExercisePickerState;if(!state)return;
+ const query=document.getElementById('routineExercisePickerSearch').value,muscle=document.getElementById('routineExercisePickerMuscle').value;
+ const matches=routineExercisePickerMatches(state.rows,query,muscle),grid=document.getElementById('routineExercisePickerGrid'),sex=routineEditorPhotoSex();
+ document.getElementById('routineExercisePickerCount').textContent=matches.length+' ejercicios'+(matches.length>state.limit?' · mostrando '+state.limit:'');
+ grid.innerHTML=matches.slice(0,state.limit).map(ex=>{const selected=String(ex.id)===String(state.select.value);return `<button type="button" class="routine-picker-option" data-exercise-id="${escHtml(ex.id)}" aria-pressed="${selected}">${exerciseThumbHtml(ex,'',sex)}<span class="routine-picker-copy"><span class="routine-picker-name">${escHtml(ex.name)}</span><span class="routine-picker-meta">${escHtml([ex.muscle_group,ex.equipment].filter(Boolean).join(' · '))}</span>${selected?'<span class="routine-picker-selected">✓ Seleccionado</span>':''}</span></button>`}).join('')||'<div class="empty-state">No se encontraron ejercicios. Prueba otra búsqueda o grupo muscular.</div>';
+ document.getElementById('routineExercisePickerMore').hidden=matches.length<=state.limit;
+}
+function chooseRoutineExercise(id){
+ const state=routineExercisePickerState;if(!state||!state.select.isConnected||state.select.disabled)return;
+ if(![...state.select.options].some(o=>o.value===String(id)))return;
+ state.select.value=String(id);state.select.dispatchEvent(new Event('change',{bubbles:true}));closeRoutineExercisePicker();saveRoutineRecovery();
+}
+document.getElementById('routineExercisePickerGrid').addEventListener('click',event=>{const button=event.target.closest('[data-exercise-id]');if(button)chooseRoutineExercise(button.dataset.exerciseId);});
+document.getElementById('routineExercisePicker').addEventListener('keydown',event=>{
+ if(event.key==='Escape'){event.preventDefault();event.stopPropagation();closeRoutineExercisePicker();return;}
+ if(event.key!=='Tab')return;
+ const controls=[...event.currentTarget.querySelectorAll('button,input,select')].filter(el=>!el.hidden&&!el.disabled);
+ const first=controls[0],last=controls.at(-1),active=document.activeElement;
+ if(event.shiftKey&&active===first){event.preventDefault();last?.focus();}
+ else if(!event.shiftKey&&active===last){event.preventDefault();first?.focus();}
+});
+
 let routineDayCounter=0;
 let editingRoutineId=null;
 // An independent replacement may refer to a previous block, but must never edit its rows.
@@ -6832,14 +6931,14 @@ function refreshRoutineExercisePhotos(){
  const sex=routineEditorPhotoSex();
  document.querySelectorAll('#routineBuilderModal .routine-exercise-row').forEach(row=>{
   const id=row.querySelector('.re-exercise')?.value,host=row.querySelector('.re-thumb');
-  if(host)host.innerHTML=exerciseThumbHtml(routineExerciseLibrary.find(e=>e.id===id)||{},'',sex);
+  if(host)host.innerHTML=exerciseThumbHtml(routineExerciseLibrary.find(e=>e.id===id)||{},'',sex);routineExerciseChoiceText(row);
   refreshIsometryPairPhoto(row,sex);
  });
 }
 
 function refreshIsometryPairPhoto(row,sex=routineEditorPhotoSex()){
  const host=row.querySelector('.iso-pair-preview');if(!host)return;
- const pair=routineIsometryFromRow(row)?.pair;host.innerHTML=pair?exerciseThumbHtml(pair,'',sex)+`<span class="tiny">${escHtml(pair.name)} · mantener la posición</span>`:'';
+ const pair=routineIsometryFromRow(row)?.pair;const trigger=row.querySelector('.routine-iso-picker-trigger .routine-picker-name');if(trigger)trigger.textContent=pair?.name||'Selecciona ejercicio A2';host.innerHTML=pair?exerciseThumbHtml(pair,'',sex)+`<span class="tiny">${escHtml(pair.name)} · mantener la posición</span>`:'';
 }
 function routineExerciseDisplayName(ex){
  const name=ex?.name||'Ejercicio';return parseExercisePrescription(ex?.notes).isometry?.mode==='independent'?name+' · isometría':name;
@@ -7598,7 +7697,7 @@ function routineIsometryFieldsHtml(iso){
   <div class="field"><label>Articulación</label><select class="re-iso-joint">${isometryOptions(Object.fromEntries(Object.entries(VIC_ISOMETRY_JOINTS).map(([k,v])=>[k,v[0].toUpperCase()+v.slice(1)])),i.joint)}</select></div>
   <div class="field"><label>Resistencia</label><select class="re-iso-load">${isometryOptions(VIC_ISOMETRY_LOADS,i.load)}</select></div>
   <div class="field iso-kg-field" hidden><label>Carga (kg) · opcional</label><input class="re-iso-kg" type="number" min="0" max="1000" step="0.5" inputmode="decimal" value="${i.kg??''}"></div>
-  <div class="field iso-wide iso-pair-field" hidden><label>A2 · Ejercicio isométrico</label><select class="re-iso-pair"><option value="">Selecciona el ejercicio</option>${pairs.map(e=>`<option value="${escHtml(e.id)}"${String(e.id)===i.pair?.id?' selected':''}>${escHtml(e.name)}${e.muscle_group?' · '+escHtml(e.muscle_group):''}</option>`).join('')}</select><div class="iso-pair-preview"></div></div>
+  <div class="field iso-wide iso-pair-field" hidden><label>A2 · Ejercicio isométrico</label><select class="re-iso-pair" hidden tabindex="-1" aria-hidden="true"><option value="">Selecciona el ejercicio</option>${pairs.map(e=>`<option value="${escHtml(e.id)}"${String(e.id)===i.pair?.id?' selected':''}>${escHtml(e.name)}${e.muscle_group?' · '+escHtml(e.muscle_group):''}</option>`).join('')}</select><button type="button" class="routine-picker-trigger routine-iso-picker-trigger" aria-haspopup="dialog" onclick="openRoutineExercisePicker(this,'re-iso-pair')"><span class="routine-picker-copy"><span class="routine-picker-name">Selecciona ejercicio A2</span><span class="routine-picker-meta">Buscar en la biblioteca</span></span><span class="routine-picker-chevron" aria-hidden="true">⌄</span></button><div class="iso-pair-preview"></div></div>
   <div class="field iso-wide"><label>Posición / punto de tensión (opcional)</label><input class="re-iso-position" maxlength="180" value="${escHtml(i.position)}" placeholder="Ej. espalda apoyada en la pared"></div>
   <div class="iso-wide tiny iso-preview" aria-live="polite"></div>
  </div>`;
@@ -7906,6 +8005,7 @@ async function openEditRoutine(routineId,skipRecovery=false){
 function closeRoutineBuilder(){
  if(planningDraftBusy)return;
  if(routineSaving)return;
+ closeRoutineExercisePicker(false);
  saveRoutineRecovery();
  routineActiveRecoveryKey=null;
  document.getElementById('routineBuilderModal')?.classList.remove('open');
@@ -8130,11 +8230,11 @@ function addRoutineExercise(dayEl,exerciseData=null){
  if(exerciseData?.id)row.dataset.weId=exerciseData.id;
  if(exerciseData?.exercise_id)row.dataset.originalExerciseId=exerciseData.exercise_id;
  row.dataset.setIds=JSON.stringify([...(exerciseData?.sets||[])].sort((a,b)=>(a.set_number||0)-(b.set_number||0)).map(s=>s.id).filter(Boolean));
- row.innerHTML=`<div class="field exercise-select"><label>Ejercicio</label><div style="display:flex;gap:8px;align-items:center"><div class="re-thumb"></div><select class="re-exercise" style="flex:1">${options}<option value="">Selecciona ejercicio</option></select></div></div><div class="field"><label>Series</label><input class="re-sets" type="number" min="1" max="20" value="${setCount}"></div><div class="field"><label>Rep. mín.</label><input class="re-min" type="number" min="1" max="100" value="${min}"></div><div class="field"><label>Rep. máx.</label><input class="re-max" type="number" min="1" max="100" value="${max}"></div><div class="field"><label>RIR</label><input class="re-rir" type="number" min="0" max="10" step="0.5" value="${rir}"></div><div class="field"><label>Descanso</label><div style="display:flex;align-items:center;gap:6px"><input class="re-rest" type="number" min="0" max="900" step="15" value="${restSeconds}"><span class="muted tiny">s</span></div></div><div class="routine-order-controls"><button class="btn dark mini-btn routine-move-up" type="button" onclick="moveRoutineExercise(this.closest('.routine-exercise-row'),-1)" aria-label="Subir ejercicio">↑ Subir</button><button class="btn dark mini-btn routine-move-down" type="button" onclick="moveRoutineExercise(this.closest('.routine-exercise-row'),1)" aria-label="Bajar ejercicio">↓ Bajar</button></div><button class="btn dark mini-btn routine-suggestion-toggle" type="button" onclick="toggleRoutineSuggestions(this.closest('.routine-exercise-row'))">💡 Sugerencias</button><button class="btn dark mini-btn" type="button" onclick="openExerciseGuide(this.parentElement.querySelector('.re-exercise').value,currentProfile.id,document.getElementById('routineClient').value,true)">▶ Cómo realizarlo</button><button class="btn ghost mini-btn" type="button" onclick="removeRoutineExercise(this.closest('.routine-exercise-row'))">✕</button><div class="routine-suggestions"></div><div class="routine-exercise-advanced"><div class="field"><label>Técnica de entrenamiento</label><select class="re-technique">${techniqueOptions(prescription.technique)}</select></div><div class="field"><label>Configuración avanzada</label><input class="re-technique-detail" value="${escHtml(prescription.detail)}" placeholder="Ej. 3 bajadas del 20% o 30 s"></div><div class="field wide"><label>Indicaciones para este cliente y esta rutina</label><input class="re-notes" value="${escHtml(prescription.notes)}" placeholder="Ej. Alternar lados, 3 s de bajada, sin descanso entre ejercicios…"></div>${routineIsometryFieldsHtml(prescription.isometry)}${routineBiserieFieldsHtml(prescription.biserie)}</div>`;
+ row.innerHTML=`<div class="field exercise-select"><label>Ejercicio</label><div><select class="re-exercise" hidden tabindex="-1" aria-hidden="true">${options}<option value="">Selecciona ejercicio</option></select><button class="routine-picker-trigger" type="button" aria-haspopup="dialog" onclick="openRoutineExercisePicker(this)"><span class="re-thumb"></span><span class="routine-picker-copy"><span class="routine-picker-name">Selecciona ejercicio</span><span class="routine-picker-meta">Busca en la biblioteca</span></span><span class="routine-picker-chevron" aria-hidden="true">⌄</span></button></div></div><div class="field"><label>Series</label><input class="re-sets" type="number" min="1" max="20" value="${setCount}"></div><div class="field"><label>Rep. mín.</label><input class="re-min" type="number" min="1" max="100" value="${min}"></div><div class="field"><label>Rep. máx.</label><input class="re-max" type="number" min="1" max="100" value="${max}"></div><div class="field"><label>RIR</label><input class="re-rir" type="number" min="0" max="10" step="0.5" value="${rir}"></div><div class="field"><label>Descanso</label><div style="display:flex;align-items:center;gap:6px"><input class="re-rest" type="number" min="0" max="900" step="15" value="${restSeconds}"><span class="muted tiny">s</span></div></div><div class="routine-order-controls"><button class="btn dark mini-btn routine-move-up" type="button" onclick="moveRoutineExercise(this.closest('.routine-exercise-row'),-1)" aria-label="Subir ejercicio">↑ Subir</button><button class="btn dark mini-btn routine-move-down" type="button" onclick="moveRoutineExercise(this.closest('.routine-exercise-row'),1)" aria-label="Bajar ejercicio">↓ Bajar</button></div><button class="btn dark mini-btn routine-suggestion-toggle" type="button" onclick="toggleRoutineSuggestions(this.closest('.routine-exercise-row'))">💡 Sugerencias</button><button class="btn dark mini-btn" type="button" onclick="openExerciseGuide(this.parentElement.querySelector('.re-exercise').value,currentProfile.id,document.getElementById('routineClient').value,true)">▶ Cómo realizarlo</button><button class="btn ghost mini-btn" type="button" onclick="removeRoutineExercise(this.closest('.routine-exercise-row'))">✕</button><div class="routine-suggestions"></div><div class="routine-exercise-advanced"><div class="field"><label>Técnica de entrenamiento</label><select class="re-technique">${techniqueOptions(prescription.technique)}</select></div><div class="field"><label>Configuración avanzada</label><input class="re-technique-detail" value="${escHtml(prescription.detail)}" placeholder="Ej. 3 bajadas del 20% o 30 s"></div><div class="field wide"><label>Indicaciones para este cliente y esta rutina</label><input class="re-notes" value="${escHtml(prescription.notes)}" placeholder="Ej. Alternar lados, 3 s de bajada, sin descanso entre ejercicios…"></div>${routineIsometryFieldsHtml(prescription.isometry)}${routineBiserieFieldsHtml(prescription.biserie)}</div>`;
  dayEl.querySelector('.routine-exercises').appendChild(row);
  if(exerciseData?.exercise_id)row.querySelector('.re-exercise').value=exerciseData.exercise_id;
  const select=row.querySelector('.re-exercise');
- const refreshThumb=()=>{const ex=routineExerciseLibrary.find(e=>e.id===select.value)||{};const host=row.querySelector('.re-thumb');if(host)host.innerHTML=exerciseThumbHtml(ex,'',routineEditorPhotoSex())};
+ const refreshThumb=()=>{const ex=routineExerciseLibrary.find(e=>e.id===select.value)||{};const host=row.querySelector('.re-thumb');if(host)host.innerHTML=exerciseThumbHtml(ex,'',routineEditorPhotoSex());routineExerciseChoiceText(row)};
  select.addEventListener('change',refreshThumb);refreshThumb();
  const techniqueSelect=row.querySelector('.re-technique'),techniqueDetail=row.querySelector('.re-technique-detail');
  techniqueSelect.value=Object.hasOwn(VIC_ADVANCED_TECHNIQUES,prescription.technique)?prescription.technique:'normal';

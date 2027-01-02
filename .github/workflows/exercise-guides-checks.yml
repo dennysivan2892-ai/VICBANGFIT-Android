@@ -4,6 +4,7 @@ on:
     paths:
       - 'web/**'
       - 'tests/exercise-guides*'
+      - 'tests/routine-photo-picker.test.cjs'
       - 'tests/nutrition-*'
       - 'tests/client-my-day*'
       - 'tests/training-levels*'
@@ -26,6 +27,7 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: node tests/exercise-guides.unit.cjs
+      - run: node tests/routine-photo-picker.test.cjs
       - run: npx playwright install --with-deps chromium --only-shell
       - run: node tests/exercise-guides.test.cjs
       - run: node tests/client-my-day.test.cjs
