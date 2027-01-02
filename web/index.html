@@ -4449,7 +4449,7 @@ input:not([type="checkbox"]):not([type="radio"]):focus,select:focus,textarea:foc
 
     <button id="nutritionInitialProposalBtn" class="btn dark" type="button" onclick="prepareNutritionProposal()">✨ Cargar propuesta de la evaluación</button>
     <details id="nutritionCurrentAdjustment" hidden style="margin:14px 0;padding:14px;border:1px solid #b99b55;border-radius:14px" ontoggle="if(this.open)nutritionQuickLoadReference()">
-      <summary><b>Ajustes de esta dieta</b></summary><div class="field" style="margin-top:12px"><label>Número de comidas</label><select id="nutritionEditMealCount" onchange="nutritionEditorChangeMealCount(this.value)"><option value="1">1 comidas</option><option value="2">2 comidas</option><option value="3">3 comidas</option><option value="4">4 comidas</option><option value="5">5 comidas</option><option value="6">6 comidas</option><option value="7">7 comidas</option><option value="8">8 comidas</option></select><button class="btn ghost" type="button" onclick="nutritionEditorBalanceCurrentProtein()" style="margin-top:8px">Repartir proteína entre estas comidas</button><div class="muted tiny">Calcula la proteína real de todos los alimentos y ajusta las fuentes proteicas en partes iguales. Revisa los demás macros antes de guardar.</div></div><div class="nutrition-percent-controls"><p class="muted tiny">Reducir calorías sobre esta dieta</p><div class="nutrition-percent-presets"><button class="btn ghost" type="button" onclick="nutritionEditorReduce(5)">−5 %</button><button class="btn ghost" type="button" onclick="nutritionEditorReduce(10)">−10 %</button></div><div class="nutrition-percent-custom"><div class="field"><label for="nutritionEditPercent">Otro porcentaje</label><input id="nutritionEditPercent" type="number" inputmode="decimal" min="1" max="99" value="5"></div><button class="btn ghost" type="button" onclick="nutritionEditorReduce(Number(document.getElementById('nutritionEditPercent').value))">Reducir</button></div></div>
+      <summary><b>Ajustes de esta dieta</b></summary><div class="field" style="margin-top:12px"><label>Número de comidas</label><select id="nutritionEditMealCount" onchange="nutritionEditorChangeMealCount(this.value)"><option value="1">1 comidas</option><option value="2">2 comidas</option><option value="3">3 comidas</option><option value="4">4 comidas</option><option value="5">5 comidas</option><option value="6">6 comidas</option><option value="7">7 comidas</option><option value="8">8 comidas</option></select><button class="btn ghost" type="button" onclick="nutritionEditorBalanceCurrentProtein()" style="margin-top:8px">Repartir proteína entre estas comidas</button><div class="muted tiny">Calcula la proteína real de todos los alimentos y ajusta las fuentes proteicas en partes iguales. Revisa los demás macros antes de guardar.</div></div><div class="nutrition-percent-controls"><p class="muted tiny">Ajustar calorías sobre las cantidades actuales</p><div class="nutrition-percent-presets"><button class="btn ghost" type="button" onclick="nutritionEditorReduce(5)">−5 %</button><button class="btn ghost" type="button" onclick="nutritionEditorReduce(10)">−10 %</button><button class="btn ghost" type="button" onclick="nutritionEditorRelative(5)">+5 %</button><button class="btn ghost" type="button" onclick="nutritionEditorRelative(10)">+10 %</button></div><div class="nutrition-percent-custom"><div class="field"><label for="nutritionEditPercent">Otro porcentaje</label><input id="nutritionEditPercent" type="number" inputmode="decimal" min="-15" max="10" step="0.5" value="-5"></div><button class="btn ghost" type="button" onclick="nutritionEditorRelative(Number(document.getElementById('nutritionEditPercent').value))">Previsualizar ajuste</button></div></div>
       <p id="nutritionQuickCurrent"></p><details style="margin:12px 0"><summary>Ver referencia de la dieta guardada</summary><div id="nutritionQuickBaseline" style="padding:10px;border:1px solid var(--line);border-radius:12px"></div></details><p id="nutritionQuickReference" class="muted tiny"></p>
       <div class="form-grid">
         <div class="field"><label>Mantenimiento de referencia (kcal, editable)</label><input id="nutritionQuickMaintenance" type="number" min="1" step="1" onchange="nutritionQuickTargetFromMode()"></div>
@@ -4457,13 +4457,13 @@ input:not([type="checkbox"]):not([type="radio"]):focus,select:focus,textarea:foc
         <input id="nutritionQuickPercent" type="hidden" value="10">
         <div class="field"><label>Peso de referencia del cliente (kg)</label><input id="nutritionQuickWeight" type="number" min="1" step="0.1" onchange="nutritionQuickWeightChanged()"><div id="nutritionQuickWeightSource" class="muted tiny"></div></div>
         <div class="field"><label>Nuevo objetivo (kcal)</label><input id="nutritionQuickCalories" type="number" min="1" step="1" oninput="document.getElementById('nutritionQuickMode').value='manual';nutritionQuickMacrosFromCalories()"></div>
-        <div class="field"><label>Proteína · g/kg</label><select id="nutritionQuickProteinKg" onchange="nutritionQuickKgChanged('Protein')"></select><label>Gramos diarios</label><input id="nutritionQuickProtein" type="number" min="0" step="0.1" oninput="nutritionEditorMacroInput()"><div id="nutritionQuickProteinTotal" class="muted tiny" style="white-space:pre-line;line-height:1.6"></div></div>
+        <div class="field"><label>Modo de objetivos</label><select id="nutritionQuickMacroMode" onchange="nutritionQuickInvalidate();if(this.value==='macros')nutritionQuickCaloriesFromMacros();nutritionQuickSyncKg()"><option value="calories">Calorías fijas · ajustar hidratos/grasas</option><option value="macros">Macros manuales · calcular calorías</option></select></div><div class="field"><label>Proteína · g/kg</label><select id="nutritionQuickProteinKg" onchange="nutritionQuickKgChanged('Protein')"></select><label>Gramos diarios</label><input id="nutritionQuickProtein" type="number" min="0" step="0.1" oninput="nutritionEditorMacroInput()"><div id="nutritionQuickProteinTotal" class="muted tiny" style="white-space:pre-line;line-height:1.6"></div></div>
         <div class="field"><label>Carbohidratos · g/kg</label><select id="nutritionQuickCarbsKg" onchange="nutritionQuickKgChanged('Carbs')"></select><label>Gramos diarios</label><input id="nutritionQuickCarbs" type="number" min="0" step="0.1" oninput="nutritionEditorMacroInput()"><div id="nutritionQuickCarbsTotal" class="muted tiny" style="white-space:pre-line;line-height:1.6"></div></div>
         <div class="field"><label>Grasas · g/kg</label><select id="nutritionQuickFatKg" onchange="nutritionQuickKgChanged('Fat')"></select><label>Gramos diarios</label><input id="nutritionQuickFat" type="number" min="0" step="0.1" oninput="nutritionEditorMacroInput()"><label>Grasas · % de las calorías totales</label><input id="nutritionQuickFatPercent" type="number" min="0" max="100" step="0.1" onchange="nutritionFatPercentChanged('quick')"><div id="nutritionQuickFatTotal" class="muted tiny" style="white-space:pre-line;line-height:1.6"></div></div>
         <div class="field"><label>Repartir el ajuste de calorías</label><select id="nutritionQuickDistribution" onchange="nutritionQuickMacrosFromCalories()"><option value="carbs">Ajustar carbohidratos; mantener grasas</option><option value="split">Repartir entre carbohidratos y grasas</option><option value="fats">Ajustar grasas; mantener carbohidratos</option></select></div>
       </div>
-      <label style="display:block;margin:12px 0"><input id="nutritionQuickKeepProtein" type="checkbox" checked onchange="nutritionQuickMacrosFromCalories()"> Mantener la proteína seleccionada al cambiar calorías</label>
-      <p class="muted tiny">Se conservan los alimentos, comidas, horarios, exclusiones e historial. Se reajustan las cantidades; los alimentos sin equivalencia se dejan para revisión manual. El flujo de crear una dieta nueva tras un check-in sigue disponible.</p>
+      <label style="display:block;margin:12px 0"><input id="nutritionQuickKeepProtein" type="checkbox" checked disabled> Proteína seleccionada fija al ajustar calorías</label>
+      <p class="muted tiny">Se conservan los alimentos, comidas, horarios, exclusiones e historial. Se conserva la distribución de los macros por comida (incluidas las tomas pre/postentreno identificadas). Los alimentos sin equivalencia requieren revisión manual antes del recálculo. El flujo de crear una dieta nueva tras un check-in sigue disponible.</p>
       <button class="btn dark" type="button" onclick="nutritionQuickPreview()">Previsualizar nuevas cantidades</button><div id="nutritionQuickPreview" style="margin-top:12px" aria-live="polite"></div>
     </details>
     <div id="nutritionGlobalRules"></div>
@@ -10112,6 +10112,7 @@ function nutritionPostMakeVariants(ordinary,postFoods,desired,config){
  // Identical foods share a reduction ratio so portions remain balanced between meals.
  const training=ordinary.map(m=>({...m,foods:m.foods.map(f=>({...f}))})),groups=new Map();
  for(const m of training)for(const f of m.foods){
+  if(/\b(?:pre|post)\s*[-–·]?\s*(?:entreno|entrenamiento|workout)\b/i.test(nutritionSwapNormalize(m.name))||m.food_rules?.pre_workout?.v===1)continue;
   const meta=nutritionSwapFindFood(f.food_name);if(!meta||['fruit','veg'].includes(meta.cat))continue;
   const key=meta.name;if(!groups.has(key))groups.set(key,{vector:{p:0,c:0,f:0,k:0},foods:[],ratio:0,min:meta.cat==='fat'?-.15:0});
   const g=groups.get(key),v=nutritionSwapMacros(meta,Number(f.amount));g.foods.push(f);for(const k of keys)g.vector[k]+=v[k];
@@ -10185,7 +10186,7 @@ function nutritionPostBalanceBase(){
  const box=document.getElementById('nutritionPostPreview');
  try{
   const desired=nutritionPostTargets();if(Object.values(desired).some(v=>!Number.isFinite(v)||v<0)||desired.k<=0)throw new Error('Completa los objetivos diarios.');
-  const result=nutritionQuickPortions(nutritionBuilderCollectMeals(),desired);
+  const result=nutritionQuickProportional(nutritionBuilderCollectMeals(),desired);
   if(result.totals.unknown||['k','p','c','f'].some(k=>Math.abs(result.totals[k]-desired[k])>(k==='k'?15:2)))throw new Error('No es posible cuadrar el objetivo con estas comidas. Revisa sus alimentos y cantidades.');
   const editors=[...document.querySelectorAll('#nutritionMealEditors .nutrition-meal-editor')];result.meals.forEach((m,i)=>{editors[i].querySelector('.nutrition-meal-foods').value=m.foods.map(nutritionFoodEditorLine).join('\n');if(/^Objetivo aprox\.:/.test(m.notes||''))editors[i].querySelector('.nutrition-meal-notes').value=m.notes;});
   nutritionEditorReview(false);scheduleNutritionBuilderSafety();nutritionPostPreview();
@@ -11010,14 +11011,19 @@ function nutritionEditorMode(editing){
  const review=document.getElementById('nutritionEditorReview');if(review){review.hidden=!editing;review.textContent='';}
 }
 function nutritionEditorMacroInput(){
- nutritionQuickInvalidate();document.getElementById('nutritionQuickMode').value='manual';nutritionQuickCaloriesFromMacros();nutritionQuickSyncKg();
+ const macroMode=document.getElementById('nutritionQuickMacroMode');if(macroMode)macroMode.value='macros';nutritionQuickInvalidate();document.getElementById('nutritionQuickMode').value='manual';nutritionQuickCaloriesFromMacros();nutritionQuickSyncKg();
 }
 function nutritionEditorReduce(percent){
- if(!nutritionQuickState||!Number.isFinite(percent)||percent<=0||percent>=100)return;
+ nutritionEditorRelative(-percent);
+}
+function nutritionEditorRelative(percent){
+ if(!nutritionQuickState||!Number.isFinite(percent)||percent===0||percent<-15||percent>10){toast('Indica un ajuste entre −15 % y +10 %.');return}
  const current=nutritionAdjustmentTotals(nutritionBuilderCollectMeals());
- const kcal=current.unknown?Number(document.getElementById('nutritionCalories').value):current.k;
- document.getElementById('nutritionQuickCalories').value=Math.round(kcal*(1-percent/100));
- document.getElementById('nutritionQuickMode').value='manual';nutritionQuickMacrosFromCalories();nutritionQuickPreview();
+ if(current.unknown||current.k<=0){toast('Completa primero los alimentos y sus cantidades en gramos.');return}
+ const calories=document.getElementById('nutritionQuickCalories');calories.value=Math.round(current.k*(1+percent/100));
+ document.getElementById('nutritionQuickMode').value='manual';
+ const macroMode=document.getElementById('nutritionQuickMacroMode');if(macroMode)macroMode.value='calories';
+ nutritionQuickMacrosFromCalories();nutritionQuickPreview();
 }
 // Reuse the starting diet while the trainer only changes the meal selector.
 // A food/rule/quantity edit starts a new baseline instead of restoring stale data.
@@ -11249,7 +11255,10 @@ function nutritionEditorReview(recalculate=false){
  const meals=nutritionBuilderCollectMeals(),totals=nutritionAdjustmentTotals(meals),plan=nutritionQuickState.plan;
  const projected=meals.map(m=>({...m,foods:m.foods.filter(f=>!nutritionRuleReason(f.food_name,nutritionRulesMerge(nutritionGlobalRules(),m.food_rules)))})),after=nutritionAdjustmentTotals(projected);
  if(recalculate&&!totals.unknown&&!document.getElementById('nutritionPostEnabled')?.checked){
-  for(const [id,key] of [['nutritionCalories','k'],['nutritionProtein','p'],['nutritionCarbs','c'],['nutritionFat','f']])document.getElementById(id).value=key==='k'?Math.round(totals[key]):Math.round(totals[key]*10)/10;
+  const signature=JSON.stringify(meals.map(m=>[m.id,m.name,m.foods,m.food_rules]));
+  const applied=nutritionQuickState.appliedTarget;
+  const retained=applied?.signature===signature?applied.desired:null;
+  for(const [id,key] of [['nutritionCalories','k'],['nutritionProtein','p'],['nutritionCarbs','c'],['nutritionFat','f']])document.getElementById(id).value=retained?retained[key]:(key==='k'?Math.round(totals[key]):Math.round(totals[key]*10)/10);
   nutritionQuickSyncKg();
  }
  const count=document.getElementById('nutritionEditMealCount');if(count)count.value=String(meals.length);
@@ -11331,6 +11340,68 @@ function nutritionQuickPortions(source,desired){
  }
  return {meals:practical,totals:nutritionAdjustmentTotals(practical),perMeal:targets};
 }
+
+// Saved-plan adjustments preserve the existing macro shares instead of imposing
+// the meal distribution used when generating a new diet.
+function nutritionQuickProportional(source,desired){
+ const keys=['p','c','f'],round=v=>Math.round(v*10)/10;
+ if(!source.length||source.some(m=>!m.foods?.length))throw new Error('Completa las comidas antes de recalcular.');
+ if(keys.some(k=>!Number.isFinite(desired[k])||desired[k]<0)||!Number.isFinite(desired.k)||desired.k<=0)throw new Error('Revisa las calorías y los gramos diarios.');
+ if(Math.abs(desired.k-(4*desired.p+4*desired.c+9*desired.f))>5)throw new Error('Las calorías y los macros no coinciden. Ajusta el objetivo antes de previsualizar.');
+ if(source.some(m=>m.foods.some(f=>!nutritionSwapFindFood(f.food_name)||!Number.isFinite(Number(f.amount))||Number(f.amount)<=0||String(f.unit).toLowerCase()!=='g')))throw new Error('Indica los alimentos y cantidades en gramos del catálogo para recalcular sin alterar tu dieta.');
+ const protectedMeal=m=>/\b(?:pre|post)\s*[-–·]?\s*(?:entreno|entrenamiento|workout)\b/i.test(nutritionSwapNormalize(m.name))||m.food_rules?.post_workout?.v===1||m.food_rules?.pre_workout?.v===1;
+ const locked=source.map(protectedMeal);
+ const meals=source.map(m=>({...m,foods:m.foods.map(f=>({...f}))}));
+ const before=nutritionAdjustmentTotals(source),oldMeals=source.map(m=>nutritionAdjustmentTotals([m]));
+ const fixed=nutritionAdjustmentTotals(source.filter((m,i)=>locked[i]));
+ const share=Object.fromEntries(keys.map(k=>[k,Math.max(0,before[k]-fixed[k])]));
+ const unlocked=locked.filter(v=>!v).length;
+ const targets=source.map((m,i)=>Object.fromEntries(keys.map(k=>[k,locked[i]?oldMeals[i][k]:Math.max(0,desired[k]-fixed[k])*(share[k]>0?oldMeals[i][k]/share[k]:1/Math.max(1,unlocked))])));
+ const variables=[];
+ for(let i=0;i<meals.length;i++){
+  if(locked[i])continue;
+  for(const food of meals[i].foods){
+   const meta=nutritionSwapFindFood(food.food_name),old=Number(food.amount),lim=nutritionAutoLimits(meta.cat,meta.name);
+   if(['fruit','veg'].includes(meta.cat)){
+    // Fixed side servings are not a lever for macro changes. Only correct an inherited
+    // fruit quantity above the existing catalogue limit; preserve vegetables.
+    if(meta.cat==='fruit'&&old>lim.max){
+     food.amount=lim.max;if(food.prepared_amount!=null)food.prepared_amount=round(Number(food.prepared_amount)*food.amount/old);
+    }
+    continue;
+   }
+   const min=Math.max(.1,lim.min),max=Math.max(min,lim.max);
+   food.amount=Math.max(min,Math.min(max,old));
+   variables.push({food,i,old,prepared:food.prepared_amount==null?null:Number(food.prepared_amount),min,max,v:nutritionSwapMacros(meta,1)});
+  }
+ }
+ const mealTotals=meals.map(m=>nutritionAdjustmentTotals([m])),totals=nutritionAdjustmentTotals(meals);
+ // Bounded coordinate descent: strongly prioritize daily totals (protein in
+ // particular), while penalizing changes to the original meal shares and grams.
+ const weights=Object.fromEntries(keys.map(k=>[k,(k==='p'?600:300)/Math.max(10,desired[k])**2]));
+ for(let pass=0;pass<1400;pass++){
+  let movement=0;
+  for(const item of variables){
+   const t=targets[item.i],mt=mealTotals[item.i];
+   const local=Object.fromEntries(keys.map(k=>[k,1/Math.max(5,t[k],oldMeals[item.i][k])**2]));
+   const penalty=.025/Math.max(5,item.old)**2;
+   let numerator=penalty*(item.old-item.food.amount),denominator=penalty;
+   for(const k of keys){
+    numerator+=item.v[k]*(weights[k]*(desired[k]-totals[k])+local[k]*(t[k]-mt[k]));
+    denominator+=item.v[k]**2*(weights[k]+local[k]);
+   }
+   const next=Math.max(item.min,Math.min(item.max,item.food.amount+numerator/denominator)),delta=next-item.food.amount;
+   item.food.amount=next;movement+=Math.abs(delta);
+   for(const k of keys){totals[k]+=delta*item.v[k];mt[k]+=delta*item.v[k];}
+  }
+  if(movement<.0001)break;
+ }
+ for(const v of variables){v.food.amount=round(v.food.amount);if(v.prepared!=null)v.food.prepared_amount=round(v.prepared*v.food.amount/v.old);}
+ const actual=nutritionAdjustmentTotals(meals),perMeal=meals.map(m=>nutritionAdjustmentTotals([m]));
+ const delta=Object.fromEntries([...keys,'k'].map(k=>[k,actual[k]-desired[k]]));
+ const feasible=keys.every(k=>Math.abs(delta[k])<=Math.max(1.5,desired[k]*.01))&&Math.abs(delta.k)<=Math.max(15,desired.k*.01);
+ return {meals,totals:actual,before,perMeal,oldMeals,protected:locked,delta,feasible};
+}
 function nutritionQuickReset(){nutritionMealRedistributionState=null;nutritionQuickState=null;nutritionEnergyContext=null;const panel=document.getElementById('nutritionCurrentAdjustment');if(panel){panel.hidden=true;panel.open=false}}
 function nutritionQuickBase(){return {k:Number(nutritionQuickState.plan.target_calories)||0,p:Number(nutritionQuickState.plan.target_protein_g)||0,c:Number(nutritionQuickState.plan.target_carbs_g)||0,f:Number(nutritionQuickState.plan.target_fat_g)||0}}
 function nutritionQuickStoredMacro(key){
@@ -11364,7 +11435,7 @@ function nutritionQuickKgChanged(key){
  if(!nutritionQuickState)return;const weight=Number(document.getElementById('nutritionQuickWeight').value),rate=Number(document.getElementById('nutritionQuick'+key+'Kg').value);
  if(!Number.isFinite(weight)||weight<=0||!Number.isFinite(rate)||rate<0){toast('Indica un peso válido para calcular los gramos diarios.');return}
  const field=document.getElementById('nutritionQuick'+key),old=field.value;field.value=Math.round(rate*weight*10)/10;nutritionQuickState.userAdjusted=true;
- if(key==='Carbs'){nutritionQuickCaloriesFromMacros();nutritionQuickSyncKg();return}
+ if(key==='Carbs'||document.getElementById('nutritionQuickMacroMode')?.value==='macros'){nutritionQuickCaloriesFromMacros();nutritionQuickSyncKg();return}
  const p=Number(document.getElementById('nutritionQuickProtein').value),f=Number(document.getElementById('nutritionQuickFat').value),k=Number(document.getElementById('nutritionQuickCalories').value),carbs=(k-p*4-f*9)/4;
  if(carbs<0){field.value=old;nutritionQuickSyncKg();toast('Estos gramos de proteína y grasa superan las calorías elegidas. Sube las calorías o baja uno de los dos.');return}
  document.getElementById('nutritionQuickCarbs').value=Math.round(carbs*10)/10;nutritionQuickInvalidate();nutritionQuickSyncKg();
@@ -11377,6 +11448,9 @@ function nutritionQuickPresetFromBase(){
 }
 function nutritionQuickInit(plan){
  nutritionQuickState={plan,preview:null,referenceLoaded:false,loading:false,weightEdited:false,userAdjusted:false};
+ // Preserve a previously confirmed target when reopening a matching saved plan or private draft.
+ const meals=nutritionBuilderCollectMeals(),actual=nutritionAdjustmentTotals(meals),goal=nutritionQuickBase();
+ if(meals.length&&!actual.unknown&&goal.k>0&&Math.abs(goal.k-actual.k)<=Math.max(15,goal.k*.01)&&['p','c','f'].every(k=>Math.abs(goal[k]-actual[k])<=Math.max(1.5,goal[k]*.01)))nutritionQuickState.appliedTarget={desired:goal,signature:JSON.stringify(meals.map(m=>[m.id,m.name,m.foods,m.food_rules]))};
  const saved=plan.food_rules?.energy_context,maintenance=Number(saved?.maintenance_kcal);
  nutritionEnergyContext=maintenance>0&&Number.isFinite(maintenance)?{maintenance_kcal:maintenance,reference_source:saved.reference_source||'Referencia guardada',reference_at:saved.reference_at||null}:null;
  // Some earlier plans already include their maintenance reference in their notes.
@@ -11385,7 +11459,7 @@ function nutritionQuickInit(plan){
  const b=nutritionQuickBase();document.getElementById('nutritionQuickCurrent').textContent=`Dieta guardada: ${document.querySelectorAll('#nutritionMealEditors .nutrition-meal-editor').length} comidas · ${b.k} kcal · ${b.p} g proteína · ${b.c} g carbohidratos · ${b.f} g grasas.`;
  for(const [id,value] of Object.entries({nutritionQuickMaintenance:nutritionEnergyContext?.maintenance_kcal||'',nutritionQuickCalories:b.k,nutritionQuickProtein:b.p,nutritionQuickCarbs:b.c,nutritionQuickFat:b.f,nutritionQuickPercent:10,nutritionQuickMode:'manual',nutritionQuickDistribution:'carbs'}))document.getElementById(id).value=value;
  document.getElementById('nutritionQuickWeight').value=Number(saved?.weight_kg)>0?saved.weight_kg:'';document.getElementById('nutritionQuickWeightSource').textContent=saved?.weight_kg?'Peso usado en el último ajuste; consultando el peso más reciente…':'Consultando el peso del cliente…';
- document.getElementById('nutritionQuickKeepProtein').checked=true;document.getElementById('nutritionQuickPreview').innerHTML='';nutritionQuickReferenceLabel();nutritionQuickSyncKg();nutritionQuickPresetFromBase();
+ document.getElementById('nutritionQuickKeepProtein').checked=true;const macroMode=document.getElementById('nutritionQuickMacroMode');if(macroMode)macroMode.value='calories';document.getElementById('nutritionQuickPreview').innerHTML='';nutritionQuickReferenceLabel();nutritionQuickSyncKg();nutritionQuickPresetFromBase();
 }
 function nutritionQuickReferenceLabel(){
  if(!nutritionQuickState)return;
@@ -11420,15 +11494,15 @@ function nutritionQuickInvalidate(){if(nutritionQuickState)nutritionQuickState.p
 function nutritionQuickTargetFromMode(){
  if(!nutritionQuickState)return;
  nutritionQuickState.userAdjusted=true;nutritionQuickInvalidate();nutritionQuickReferenceLabel();
- const selected=document.getElementById('nutritionQuickMode').value;if(selected==='manual')return;
+ const selected=document.getElementById('nutritionQuickMode').value;if(selected==='manual')return;const macroMode=document.getElementById('nutritionQuickMacroMode');if(macroMode)macroMode.value='calories';
  const [mode,preset]=selected.split('_');document.getElementById('nutritionQuickPercent').value=preset||0;
  const maintenance=Number(document.getElementById('nutritionQuickMaintenance').value),pct=Number(document.getElementById('nutritionQuickPercent').value);
  if(!maintenance||!Number.isFinite(pct)||pct<0||pct>=100){toast('Indica un mantenimiento válido y un porcentaje entre 0 y 99.');return}
  document.getElementById('nutritionQuickCalories').value=Math.round(maintenance*(1+(mode==='surplus'?pct:mode==='deficit'?-pct:0)/100));nutritionQuickMacrosFromCalories();
 }
 function nutritionQuickMacrosFromCalories(){
- if(!nutritionQuickState)return;nutritionQuickState.userAdjusted=true;nutritionQuickInvalidate();
- try{const target=nutritionQuickTargets({p:Number(document.getElementById('nutritionQuickProtein').value),c:Number(document.getElementById('nutritionQuickCarbs').value),f:Number(document.getElementById('nutritionQuickFat').value)},document.getElementById('nutritionQuickCalories').value,document.getElementById('nutritionQuickKeepProtein').checked,document.getElementById('nutritionQuickDistribution').value);
+ if(!nutritionQuickState)return;nutritionQuickState.userAdjusted=true;nutritionQuickInvalidate();const macroMode=document.getElementById('nutritionQuickMacroMode');if(macroMode)macroMode.value='calories';
+ try{const target=nutritionQuickTargets({p:Number(document.getElementById('nutritionQuickProtein').value),c:Number(document.getElementById('nutritionQuickCarbs').value),f:Number(document.getElementById('nutritionQuickFat').value)},document.getElementById('nutritionQuickCalories').value,true,document.getElementById('nutritionQuickDistribution').value);
   for(const [id,key] of [['nutritionQuickProtein','p'],['nutritionQuickCarbs','c'],['nutritionQuickFat','f']])document.getElementById(id).value=target[key];nutritionQuickSyncKg();
  }catch(error){toast(error.message)}
 }
@@ -11437,26 +11511,37 @@ function nutritionQuickCaloriesFromMacros(){
  const p=Number(document.getElementById('nutritionQuickProtein').value),c=Number(document.getElementById('nutritionQuickCarbs').value),f=Number(document.getElementById('nutritionQuickFat').value);
  document.getElementById('nutritionQuickCalories').value=Math.round(p*4+c*4+f*9);
 }
-function nutritionQuickSignature(){return JSON.stringify({planId:nutritionEditingPlanId,editor:nutritionAdjustmentSnapshot(),inputs:['nutritionQuickMaintenance','nutritionQuickMode','nutritionQuickPercent','nutritionQuickCalories','nutritionQuickProtein','nutritionQuickCarbs','nutritionQuickFat','nutritionQuickDistribution','nutritionQuickWeight','nutritionQuickProteinKg','nutritionQuickCarbsKg','nutritionQuickFatKg'].map(id=>document.getElementById(id).value),keepProtein:document.getElementById('nutritionQuickKeepProtein').checked});}
+function nutritionQuickSignature(){return JSON.stringify({planId:nutritionEditingPlanId,editor:nutritionAdjustmentSnapshot(),inputs:['nutritionQuickMaintenance','nutritionQuickMode','nutritionQuickPercent','nutritionQuickCalories','nutritionQuickProtein','nutritionQuickCarbs','nutritionQuickFat','nutritionQuickDistribution','nutritionQuickMacroMode','nutritionQuickWeight','nutritionQuickProteinKg','nutritionQuickCarbsKg','nutritionQuickFatKg'].map(id=>document.getElementById(id).value),keepProtein:true,post:['nutritionPostEnabled','nutritionPostFoods','nutritionPostPosition','nutritionPostMealId','nutritionPostSchedule',...[1,2,3,4,5,6,7].map(d=>'nutritionPostDay'+d)].map(id=>{const el=document.getElementById(id);return el?[el.value,el.checked]:null})});}
 function nutritionQuickPreview(){
  if(!nutritionQuickState||nutritionEditingPlanId!==nutritionQuickState.plan.id||nutritionSaving)return;
+ nutritionQuickState.preview=null;
+ const box=document.getElementById('nutritionQuickPreview');
  const desired={k:Number(document.getElementById('nutritionQuickCalories').value),p:Number(document.getElementById('nutritionQuickProtein').value),c:Number(document.getElementById('nutritionQuickCarbs').value),f:Number(document.getElementById('nutritionQuickFat').value)};
- if(!desired.k||Object.values(desired).some(v=>!Number.isFinite(v)||v<0)){toast('Revisa las calorías y los gramos de los macros.');return}
- const source=nutritionBuilderCollectMeals();let result;try{result=nutritionQuickPortions(source,desired);}catch(error){nutritionQuickState.preview=null;document.getElementById('nutritionQuickPreview').textContent=error.message;toast(error.message);return;}const signature=nutritionQuickSignature();
- nutritionQuickState.preview={...result,desired,signature};const t=result.totals;
- const rows=source.map((meal,i)=>`<div style="margin-top:12px"><b>${nutritionEsc(meal.name)}</b>${meal.foods.map((food,j)=>`<div class="muted tiny" style="margin:5px 0;overflow-wrap:anywhere">${nutritionEsc(food.food_name)}: ${nutritionEsc(String(food.amount??'')+' '+(food.unit||''))} → <b>${nutritionEsc(String(result.meals[i].foods[j].amount??'')+' '+(food.unit||''))}</b>${food.prepared_amount!=null?' · Elaborado: '+nutritionEsc(String(food.prepared_amount))+' → '+nutritionEsc(String(result.meals[i].foods[j].prepared_amount))+' '+nutritionEsc(food.prepared_unit||food.unit||''):''}</div>`).join('')}</div>`).join('');
- document.getElementById('nutritionQuickPreview').innerHTML=`<b>Vista previa · misma dieta y mismos alimentos</b><p>Misma proteína en cada toma y algo más de carbohidratos en comida y cena, manteniendo los totales diarios.</p><p>Nuevo objetivo: ${desired.k} kcal · ${desired.p} g P · ${desired.c} g C · ${desired.f} g G · Grasas: ${nutritionFatPercentText(desired.f,desired.k)} de las calorías totales.</p><p>Estimación de las cantidades propuestas: ${Math.round(t.k)} kcal · ${Math.round(t.p)} g P · ${Math.round(t.c)} g C · ${Math.round(t.f)} g G · Grasas: ${nutritionFatPercentText(t.f,t.k)}${t.unknown?' (parcial)':''}.</p><p class="muted tiny">Las cantidades se aproximan al objetivo; revisa la diferencia antes de aplicar. ${t.unknown?'Estimación parcial: hay alimentos sin equivalencia en gramos; se mantienen sin escalar.':''}</p>${rows}<button class="btn" type="button" style="margin-top:12px" onclick="nutritionQuickApply()">Aplicar cantidades a esta dieta</button>`;
+ if(!desired.k||Object.values(desired).some(v=>!Number.isFinite(v)||v<0)){box.textContent='Revisa las calorías y los gramos de los macros.';return}
+ const source=nutritionBuilderCollectMeals();let result,post=null,postError='';
+ try{if(source.some(m=>m.foods.some(f=>nutritionRuleReason(f.food_name,nutritionRulesMerge(nutritionGlobalRules(),m.food_rules)))))throw new Error('Hay alimentos excluidos por las reglas actuales. Revisa las comidas antes de recalcular.');result=nutritionQuickProportional(source,desired);}catch(error){box.textContent=error.message;toast(error.message);return;}
+ const signature=nutritionQuickSignature(),t=result.totals,b=result.before;
+ if(document.getElementById('nutritionPostEnabled')?.checked){
+  try{post=nutritionPostMakeVariants(result.meals,nutritionPostFoodLines(),desired,nutritionPostReadConfig())}catch(error){postError=error.message;}
+ }
+ const canApply=result.feasible&&!postError;
+ nutritionQuickState.preview={...result,desired,signature,canApply};
+ const n=v=>nutritionQuickFormatNumber(Math.round(v*10)/10),fmt=v=>n(v.k)+' kcal · '+n(v.p)+' g P · '+n(v.c)+' g C · '+n(v.f)+' g G';
+ const diff=v=>(v>0?'+':'')+n(v);
+ const compare=[['Calorías','k','kcal'],['Proteína','p','g'],['Carbohidratos','c','g'],['Grasas','f','g']].map(([label,key,unit])=>'<tr><td>'+label+'</td><td>'+n(b[key])+'</td><td>'+n(desired[key])+'</td><td>'+n(t[key])+'</td><td>'+diff(t[key]-b[key])+' '+unit+'</td></tr>').join('');
+ const rows=source.map((meal,i)=>'<div style="margin-top:12px"><b>'+nutritionEsc(meal.name)+(result.protected[i]?' · Protegida':'')+'</b><p class="muted tiny">'+fmt(result.oldMeals[i])+' → '+fmt(result.perMeal[i])+'</p>'+meal.foods.map((food,j)=>{const next=result.meals[i].foods[j];return '<div class="muted tiny" style="margin:5px 0;overflow-wrap:anywhere">'+nutritionEsc(food.food_name)+': '+nutritionEsc(String(food.amount??'')+' '+(food.unit||''))+' → <b>'+nutritionEsc(String(next.amount??'')+' '+(food.unit||''))+'</b>'+(food.prepared_amount!=null?' · Elaborado: '+nutritionEsc(String(food.prepared_amount))+' → '+nutritionEsc(String(next.prepared_amount))+' '+nutritionEsc(food.prepared_unit||food.unit||''):'')+'</div>';}).join('')+'</div>').join('');
+ box.innerHTML='<b>Vista previa · misma dieta y mismos alimentos</b><p class="muted tiny">Se respeta el reparto original por comida y se conservan las tomas pre/postentreno identificadas.</p><div style="overflow-x:auto"><table style="width:100%;font-size:12px;text-align:left"><thead><tr><th>Dato</th><th>Actual</th><th>Objetivo</th><th>Propuesta</th><th>Cambio</th></tr></thead><tbody>'+compare+'</tbody></table></div>'+(post?'<p><b>Día de descanso:</b> '+fmt(post.rest)+'<br><b>Día de entreno:</b> '+fmt(post.training)+'<br><b>Postentreno sin cambios:</b> '+fmt(post.post)+'</p>':'')+(postError?'<p class="muted tiny">'+nutritionEsc(postError)+'</p>':'')+(!result.feasible?'<p class="muted tiny">Con estos alimentos, comidas protegidas y raciones prácticas no se alcanza el objetivo. Revisa las diferencias o modifica el objetivo; no se aplicarán cantidades fuera de tolerancia.</p>':'')+rows+(canApply?'<button class="btn" type="button" style="margin-top:12px" onclick="nutritionQuickApply()">Aplicar cantidades a esta dieta</button><p class="muted tiny">Solo se modifica el editor. Revisa, guarda como borrador y confirma Activar para cambiar el plan del cliente.</p>':'');
 }
 function nutritionQuickApply(){
  const state=nutritionQuickState,preview=state?.preview;
- if(!preview||nutritionEditingPlanId!==state.plan.id||preview.signature!==nutritionQuickSignature()){toast('La dieta o el ajuste han cambiado. Vuelve a previsualizar.');return}
+ if(!preview||!preview.canApply||nutritionEditingPlanId!==state.plan.id||preview.signature!==nutritionQuickSignature()){toast('La dieta o el ajuste han cambiado. Vuelve a previsualizar.');return}
  const editors=[...document.querySelectorAll('#nutritionMealEditors .nutrition-meal-editor')];
  preview.meals.forEach((meal,i)=>{editors[i].querySelector('.nutrition-meal-foods').value=meal.foods.map(nutritionFoodEditorLine).join('\n');});
  for(const [id,key] of [['nutritionCalories','k'],['nutritionProtein','p'],['nutritionCarbs','c'],['nutritionFat','f']])document.getElementById(id).value=preview.desired[key];
  const maintenance=Number(document.getElementById('nutritionQuickMaintenance').value);
  if(maintenance>0)nutritionEnergyContext={maintenance_kcal:maintenance,reference_source:nutritionEnergyContext?.maintenance_kcal===maintenance?nutritionEnergyContext.reference_source:'Referencia fijada por el entrenador',reference_at:nutritionEnergyContext?.reference_at||null};
  if(nutritionEnergyContext)Object.assign(nutritionEnergyContext,{weight_kg:Number(document.getElementById('nutritionQuickWeight').value)});
- nutritionEditorReview(true);state.preview=null;document.getElementById('nutritionQuickPreview').textContent='Cantidades aplicadas al editor. Pulsa Guardar borrador para conservarlas. Activa la dieta cuando esté lista.';scheduleNutritionBuilderSafety();
+ state.appliedTarget={desired:preview.desired,signature:JSON.stringify(nutritionBuilderCollectMeals().map(m=>[m.id,m.name,m.foods,m.food_rules]))};nutritionEditorReview(true);state.preview=null;document.getElementById('nutritionQuickPreview').textContent='Cantidades aplicadas al editor. Pulsa Guardar borrador para conservarlas. Activa la dieta cuando esté lista.';scheduleNutritionBuilderSafety();
 }
 function nutritionEnergyRulesForSave(){
  const rules=nutritionGlobalRules(),maintenance=Number(nutritionEnergyContext?.maintenance_kcal),calories=Number(document.getElementById('nutritionCalories').value);
